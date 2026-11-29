@@ -31,3 +31,13 @@ Desde un clon de demostración, seguir Contenedor en el README. Usar dos adminis
 4. Dadas dos solicitudes, se puede aprobar una y rechazar otra con motivo. Repetir una resolución devuelve 409 y conserva el estado.
 5. Dado un vehículo válido, se puede recibir y diagnosticar una orden. El salto directo de Received a InRepair devuelve 409.
 6. Dado un archivo subido, tras docker compose down sin -v y el arranque con el mismo proyecto, su descarga conserva el ID y SHA-256.
+
+## Ajustes de aceptación de la Asignación 3
+
+Los criterios originales de Práctica 5 se conservan arriba. Los siguientes extienden la revisión con los casos observados en la auditoría.
+
+| Hallazgo | Dado | Cuando | Entonces |
+| --- | --- | --- | --- |
+| H01 · RF-NOT-01 y RF-NOT-03 | No hay administradores activos y con correo confirmado | Se crea una solicitud válida o se recibe una orden válida | La operación se guarda, no se añade ningún aviso ni correo para administradores y se emite una advertencia operativa sin datos personales. Si hay un administrador elegible, se aplica el flujo habitual. |
+| H02 · RF-REP-03, RF-REP-04 y RF-REP-05 | Existen registros dentro y fuera del rango, incluidos instantes junto al cambio de día UTC | Se consultan ambos reportes | Los dos límites se aplican en la consulta de origen antes de materializar las filas, con el mismo alcance por cuenta y días UTC inclusivos. Un rango sin datos devuelve una lista vacía. |
+| H03 · RF-NOT-09, RF-NOT-10, RF-NOT-11 y RD-07 | La cola contiene un destinatario vacío o de solo espacios seguido de otra fila pendiente | Se ejecuta `send-mail` | La primera fila queda fallida tras un intento registrado, con fecha y mensaje de formato inválido. La siguiente se procesa en el mismo lote. Se mantienen los tres intentos para los fallos temporales de SMTP. |
