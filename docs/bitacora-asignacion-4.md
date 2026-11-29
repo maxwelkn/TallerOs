@@ -29,7 +29,7 @@ El registro proviene de la demostración con cuentas ficticias. El commit es [`a
 
 | Campo del registro de TallerOs | Ejemplo observado | Correspondencia en Git |
 | --- | --- | --- |
-| `actorId` | `3a290f6e-fe80-472c-a403-4041472b9078` | Autor del commit, registrado en Git como Maxwel Kenen Sael Soriano. En TallerOs es el identificador de la sesión Administrador que efectuó el cambio. |
+| `actorId` | `3a290f6e-fe80-472c-a403-4041472b9078` | Autor del commit, registrado en Git como Maxwel Kenen Sael Soriano. En TallerOs es el identificador de la cuenta Administrador que efectuó el cambio. |
 | `action` | `RoleChanged` | El mensaje `feat(audit): record core changes` explica el propósito del commit. En TallerOs la acción pertenece a un conjunto definido por la aplicación. |
 | `entity` | `UserAccount` | Las rutas afectadas se ven en el diff. Por ejemplo, este commit agrega la política de lectura en `src/TallerOs.Api/Access/AccessAuthorization.cs`. |
 | `entityId` | `8a84ec7a-a938-4b7f-82fb-6f4210d7726d` | Git ubica el cambio por las rutas y líneas del diff. El ID de entidad identifica la cuenta afectada en TallerOs. |
