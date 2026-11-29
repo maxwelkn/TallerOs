@@ -3,6 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using TallerOs.Api.Access;
 using TallerOs.Api.Data;
 using TallerOs.Api.Mail;
+using TallerOs.Api.Notifications;
+using TallerOs.Api.Reports;
+using TallerOs.Application.Reports;
+using TallerOs.Api.Infrastructure.Notifications;
+using TallerOs.Application.Notifications;
 using TallerOs.Api.Infrastructure.Access;
 using TallerOs.Api.Infrastructure.Permissions;
 using TallerOs.Api.Infrastructure.Workshop;
@@ -78,6 +83,16 @@ builder.Services.AddSingleton<IDocumentFiles>(services =>
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<OutboxSender>();
+builder.Services.AddScoped<IMailOutboxReader, MailOutboxReader>();
+builder.Services.AddScoped<MailOutboxService>();
+builder.Services.AddScoped<INotificationStore, NotificationStore>();
+builder.Services.AddScoped<INotificationRecipients, NotificationRecipients>();
+builder.Services.AddScoped<INotificationPublisher, NotificationPublisher>();
+builder.Services.AddScoped<IEmailQueue, EmailQueue>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<IPermissionReportSource, PermissionReportSource>();
+builder.Services.AddScoped<IWorkshopReportSource, WorkshopReportSource>();
+builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
@@ -130,7 +145,15 @@ using (var scope = app.Services.CreateScope())
     if (args.Contains("send-mail"))
     {
         var sender = scope.ServiceProvider.GetRequiredService<OutboxSender>();
-        Console.WriteLine($"Correos enviados: {await sender.SendPending()}");
+        try
+        {
+            Console.WriteLine($"Correos enviados: {await sender.SendPending()}");
+        }
+        catch (InvalidOperationException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            Environment.ExitCode = 1;
+        }
         return;
     }
 }
@@ -145,5 +168,8 @@ app.MapCustomerEndpoints();
 app.MapVehicleEndpoints();
 app.MapWorkOrderEndpoints();
 app.MapDocumentEndpoints();
+app.MapNotificationEndpoints();
+app.MapMailOutboxEndpoints();
+app.MapReportEndpoints();
 if (demoMode) app.MapDemoMailboxEndpoints();
 await app.RunAsync();
