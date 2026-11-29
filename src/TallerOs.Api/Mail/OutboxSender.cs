@@ -8,6 +8,7 @@ namespace TallerOs.Api.Mail;
 public sealed class OutboxSender(AppDbContext db, IConfiguration configuration, TimeProvider clock)
 {
     public const int MaximumAttempts = 3;
+    private const string InvalidRecipientError = "La dirección de correo tiene un formato inválido.";
     private const string UnconfirmedError = "El intento de SMTP quedó sin confirmar.";
 
     public async Task<int> SendPending()
@@ -39,6 +40,14 @@ public sealed class OutboxSender(AppDbContext db, IConfiguration configuration, 
 
             item.Attempts++;
             item.LastAttemptUtc = clock.GetUtcNow();
+            if (string.IsNullOrWhiteSpace(item.Recipient))
+            {
+                item.State = MailState.Failed;
+                item.LastError = InvalidRecipientError;
+                await db.SaveChangesAsync();
+                continue;
+            }
+
             item.LastError = UnconfirmedError;
             await db.SaveChangesAsync();
 
@@ -62,7 +71,7 @@ public sealed class OutboxSender(AppDbContext db, IConfiguration configuration, 
             }
             catch (FormatException)
             {
-                RecordFailure(item, "La dirección de correo tiene un formato inválido.");
+                RecordFailure(item, InvalidRecipientError);
             }
 
             await db.SaveChangesAsync();

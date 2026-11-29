@@ -17,12 +17,6 @@ public readonly record struct ReportDateRange(DateOnly From, DateOnly To)
         range = new(start, end);
         return true;
     }
-
-    public bool Includes(DateTimeOffset instant)
-    {
-        var day = DateOnly.FromDateTime(instant.UtcDateTime);
-        return day >= From && day <= To;
-    }
 }
 
 public sealed record PermissionRequestSample(DateTimeOffset CreatedUtc, string Status);
@@ -32,12 +26,12 @@ public sealed record WorkshopDeliveryTime(string VehicleType, int Count, double 
 
 public interface IPermissionReportSource
 {
-    Task<IReadOnlyList<PermissionRequestSample>> Read(Guid? requesterId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PermissionRequestSample>> Read(Guid? requesterId, ReportDateRange range, CancellationToken cancellationToken);
 }
 
 public interface IWorkshopReportSource
 {
-    Task<IReadOnlyList<DeliveryTimeSample>> Read(Guid? receivedBy, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DeliveryTimeSample>> Read(Guid? receivedBy, ReportDateRange range, CancellationToken cancellationToken);
 }
 
 public sealed class ReportService(ICurrentActor currentActor, IPermissionReportSource permissions, IWorkshopReportSource workshop)
@@ -46,8 +40,8 @@ public sealed class ReportService(ICurrentActor currentActor, IPermissionReportS
         CancellationToken cancellationToken) =>
         Read<PermissionRequestTotal>(from, to, async (actorId, range) =>
         {
-            var rows = await permissions.Read(actorId, cancellationToken);
-            return rows.Where(row => range.Includes(row.CreatedUtc))
+            var rows = await permissions.Read(actorId, range, cancellationToken);
+            return rows
                 .GroupBy(row => (Month: row.CreatedUtc.UtcDateTime.ToString("yyyy-MM", CultureInfo.InvariantCulture), row.Status))
                 .OrderBy(group => group.Key.Month, StringComparer.Ordinal)
                 .ThenBy(group => group.Key.Status, StringComparer.Ordinal)
@@ -59,8 +53,8 @@ public sealed class ReportService(ICurrentActor currentActor, IPermissionReportS
         CancellationToken cancellationToken) =>
         Read<WorkshopDeliveryTime>(from, to, async (actorId, range) =>
         {
-            var rows = await workshop.Read(actorId, cancellationToken);
-            return rows.Where(row => range.Includes(row.DeliveredUtc) && row.DeliveredUtc >= row.ReceivedUtc)
+            var rows = await workshop.Read(actorId, range, cancellationToken);
+            return rows.Where(row => row.DeliveredUtc >= row.ReceivedUtc)
                 .GroupBy(row => row.VehicleType)
                 .OrderBy(group => group.Key, StringComparer.Ordinal)
                 .Select(group => new WorkshopDeliveryTime(group.Key, group.Count(),

@@ -377,6 +377,14 @@ Sustituye las fechas por los días UTC en que creaste las solicitudes y entregas
 5. Sigue [Recibir una orden](#recibir-una-orden), verifica que el salto directo a `InRepair` responde 409 y después registra un diagnóstico válido.
 6. Sigue [Documentos](#documentos) y [Datos y despliegue](#datos-y-despliegue), incluyendo `docker compose down` sin `-v`. Repite la descarga con el mismo ID y compara SHA-256.
 
+## Asignación 3: auditoría de la Práctica 5
+
+La [bitácora de delegación](docs/bitacora-asignacion-3.md) contiene los tres hallazgos, sus commits y cómo reproducir sus pruebas. La entrega se identifica con la etiqueta `asignacion-3`.
+
+- Si un evento dirigido a administradores no tiene destinatarios activos y confirmados, la operación válida se guarda y la API registra una advertencia. En Compose se puede consultar con `docker compose logs app`.
+- Los dos reportes aplican los límites de fecha en SQLite antes de agrupar. Los días siguen siendo UTC e inclusivos.
+- Un destinatario vacío o de solo espacios queda fallido al primer intento y el procesador sigue con el resto de la cola. Los fallos temporales de SMTP conservan el máximo de tres intentos.
+
 ## Componentes del Core y del negocio
 
 ```mermaid

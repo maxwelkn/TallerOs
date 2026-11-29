@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using TallerOs.Api.Data;
 using TallerOs.Application.Reports;
@@ -7,10 +8,15 @@ namespace TallerOs.Api.Infrastructure.Workshop;
 
 public sealed class WorkshopReportSource(AppDbContext db) : IWorkshopReportSource
 {
-    public async Task<IReadOnlyList<DeliveryTimeSample>> Read(Guid? receivedBy, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DeliveryTimeSample>> Read(Guid? receivedBy, ReportDateRange range,
+        CancellationToken cancellationToken)
     {
-        var orders = db.WorkOrders.AsNoTracking().Where(order => order.Status == WorkOrderStatus.Delivered
-            && order.ReceivedUtc != null && order.DeliveredUtc != null);
+        var from = range.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = range.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var orders = db.WorkOrders.FromSql($"""
+            SELECT * FROM WorkOrders
+            WHERE date(substr(DeliveredUtc, 1, 19) || substr(DeliveredUtc, -6)) BETWEEN {from} AND {to}
+            """).AsNoTracking().Where(order => order.Status == WorkOrderStatus.Delivered && order.ReceivedUtc != null);
         if (receivedBy is { } owner) orders = orders.Where(order => order.ReceivedBy == owner);
 
         return await orders.Join(db.Vehicles.AsNoTracking(), order => order.VehicleId, vehicle => vehicle.Id,
