@@ -2,6 +2,7 @@ using TallerOs.Application.Common;
 using TallerOs.Application.Notifications;
 using TallerOs.Application.Access;
 using TallerOs.Domain.Permissions;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.Application.Permissions;
 
@@ -53,15 +54,17 @@ public sealed class PermissionRequestService(IPermissionRequestStore store, ICur
         if (!approve && (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000))
             return Outcome<PermissionRequestView>.Fail(Failure.Invalid, "Indica un motivo de hasta 1000 caracteres.");
 
+        var before = request.Status;
+        var now = clock.GetUtcNow();
         try
         {
             if (approve)
             {
-                request.Approve(actor.Id, clock.GetUtcNow());
+                request.Approve(actor.Id, now);
                 await access.StageGrant(request.RequesterId, request.Permission, cancellationToken);
                 request.Apply();
             }
-            else request.Reject(actor.Id, clock.GetUtcNow(), reason);
+            else request.Reject(actor.Id, now, reason);
         }
         catch (PermissionRuleException error)
         {
@@ -73,7 +76,10 @@ public sealed class PermissionRequestService(IPermissionRequestStore store, ICur
             : $"La solicitud {request.Id} fue rechazada. Motivo: {request.RejectionReason}";
         await notifications.StageForUser(request.RequesterId, $"permission-resolved:{request.Id}",
             "Resolución de solicitud de permiso", message, cancellationToken);
-        if (!await store.Save(cancellationToken)) return Conflict();
+        var action = approve ? AuditAction.PermissionApproved : AuditAction.PermissionRejected;
+        var audit = new AuditEntry(actor.Id, action, AuditEntity.PermissionRequest, request.Id, now,
+            before.ToString(), request.Status.ToString());
+        if (!await store.Save(cancellationToken, audit)) return Conflict();
         return new(PermissionRequestView.From(request));
     }
 

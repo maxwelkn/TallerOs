@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TallerOs.Api.Data;
+using TallerOs.Api.Http;
+using TallerOs.Application.Common;
 
 namespace TallerOs.Api.Access;
 
@@ -13,34 +15,14 @@ public static partial class AccessEndpoints
             {
                 x.Id, x.Name, x.Email, role = x.Role.ToString(), active = x.IsEnabled, x.EmailConfirmed
             }).ToListAsync()));
-        admin.MapPut("/{id:guid}/role", async (Guid id, ChangeRoleRequest request, AppDbContext db) =>
-        {
-            if (!Enum.TryParse<UserRole>(request.Role, true, out var role) || !Enum.IsDefined(role))
-                return Results.BadRequest(new { message = "Rol no válido." });
-            var user = await db.Users.FindAsync(id);
-            if (user is null) return Results.NotFound(new { message = "Usuario no encontrado." });
-            user.Role = role;
-            await db.SaveChangesAsync();
-            return Results.Ok(new { message = "Rol actualizado." });
-        });
-        admin.MapPut("/{id:guid}/enabled", async (Guid id, bool enabled, HttpContext http,
-            AppDbContext db, AccessService service) =>
-        {
-            if (id == http.CurrentUser().Id && !enabled)
-                return Results.BadRequest(new { message = "No puedes desactivarte a ti mismo." });
-            var user = await db.Users.FindAsync(id);
-            if (user is null) return Results.NotFound(new { message = "Usuario no encontrado." });
-            user.IsEnabled = enabled;
-            if (!enabled) await service.RevokeSessions(user.Id);
-            await db.SaveChangesAsync();
-            return Results.Ok(new { message = enabled ? "Usuario reactivado." : "Usuario desactivado." });
-        });
-        admin.MapPost("/{id:guid}/force-reset", async (Guid id, AppDbContext db, AccessService service) =>
-        {
-            var user = await db.Users.FindAsync(id);
-            if (user is null) return Results.NotFound(new { message = "Usuario no encontrado." });
-            await service.ForceReset(user);
-            return Results.Ok(new { message = "Contraseña anterior invalidada. Código enviado a la cola." });
-        });
+        admin.MapPut("/{id:guid}/role", async (Guid id, ChangeRoleRequest request, HttpContext http, AccessService service) =>
+            AdminResult(await service.ChangeRole(http.CurrentUser().Id, id, request.Role)));
+        admin.MapPut("/{id:guid}/enabled", async (Guid id, bool enabled, HttpContext http, AccessService service) =>
+            AdminResult(await service.SetEnabled(http.CurrentUser().Id, id, enabled)));
+        admin.MapPost("/{id:guid}/force-reset", async (Guid id, HttpContext http, AccessService service) =>
+            AdminResult(await service.ForceReset(http.CurrentUser().Id, id)));
     }
+
+    private static IResult AdminResult(Outcome<string> result) =>
+        result.Failure == Failure.None ? Results.Ok(new { message = result.Value }) : result.ToHttp();
 }

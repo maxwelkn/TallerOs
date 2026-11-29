@@ -1,4 +1,5 @@
 using TallerOs.Domain.Documents;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.Application.Documents;
 
@@ -19,7 +20,7 @@ public interface IDocumentStore
     Task<IReadOnlyList<Document>> ListVisible(Guid actorId, bool isAdministrator, CancellationToken cancellationToken);
     Task<Document?> Find(Guid id, CancellationToken cancellationToken);
     void Add(Document document);
-    Task Save(CancellationToken cancellationToken);
+    Task Save(AuditEntry audit, CancellationToken cancellationToken);
 }
 
 public interface IDocumentFiles

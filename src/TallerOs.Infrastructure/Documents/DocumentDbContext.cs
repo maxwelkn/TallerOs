@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TallerOs.Infrastructure.Audit;
 using TallerOs.Domain.Documents;
 
 namespace TallerOs.Infrastructure.Documents;
@@ -9,6 +10,7 @@ public sealed class DocumentDbContext(DbContextOptions<DocumentDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.MapAuditEntries();
         var document = modelBuilder.Entity<Document>();
         document.HasKey(item => item.Id);
         document.Property(item => item.Id).ValueGeneratedNever();

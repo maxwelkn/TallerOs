@@ -2,6 +2,7 @@ using TallerOs.Application.Access;
 using TallerOs.Application.Common;
 using TallerOs.Application.Documents;
 using TallerOs.Domain.Documents;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.UnitTests;
 
@@ -270,7 +271,7 @@ public sealed class DocumentServiceTests
 
         public void Add(Document document) => Documents.Add(document);
 
-        public Task Save(CancellationToken cancellationToken)
+        public Task Save(AuditEntry audit, CancellationToken cancellationToken)
         {
             if (CancelSave) throw new OperationCanceledException();
             if (FailSave) throw new DocumentStorageException("internal database detail");
