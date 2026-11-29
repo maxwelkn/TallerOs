@@ -51,3 +51,16 @@ Desde la raíz de un clon, `dotnet test TallerOs.slnx` ejecuta toda la suite. Pa
 La comprobación funcional del motor distingue sesión ausente y rol insuficiente, conserva la bandeja por cuenta, el límite de reintentos y el cálculo del reporte en UTC. En los casos provocados, una solicitud con permiso vacío devolvió 400, una fecha fuera del dominio devolvió 400 y un rango válido sin datos devolvió una lista vacía. Los endpoints de las tres piezas entregan los resultados de sus servicios. Los reportes reciben proyecciones a través de contratos de aplicación, con el conocimiento del taller en su adaptador. La composición de la API y el contexto SQLite modelan también el taller. La configuración SMTP consume variables de entorno y los ejemplos usan solo valores de demostración.
 
 La compilación de la solución resultó en cero errores y advertencias. El comando de pruebas del README ejecutó 457 casos, 232 unitarios y 225 de integración. Los 457 pasaron.
+
+## Revisión acumulada en contenedor
+
+Se arrancó la aplicación con Docker Compose y la configuración de ejemplo. La comprobación acumulada ejecutó 197 aserciones con Mailpit y aprobó los seis frentes.
+
+1. Registro, envío por cola, activación y acceso con la cuenta ficticia.
+2. Inicio y cierre de sesión, con rechazo de una ruta administrativa para el rol Estándar y rechazo del token revocado.
+3. Recuperación por correo y acceso con la contraseña nueva.
+4. Creación, aprobación y rechazo de solicitudes, con respuesta 409 al repetir una resolución.
+5. Recepción y diagnóstico de orden, con rechazo de la transición directa de `Received` a `InRepair`.
+6. Documento descargable con el mismo ID y SHA-256 tras `docker compose down` sin `-v` y un nuevo arranque. La orden de prueba también se conservó.
+
+La misma revisión comprobó el aislamiento de notificaciones y reportes, la preferencia de correo, la caída de Mailpit con tres intentos y una sola entrega al ejecutar dos procesadores simultáneos. La inspección de 38 referencias y 285 blobs del historial encontró cero archivos de entorno reales y cero coincidencias según los patrones de credenciales revisados.
