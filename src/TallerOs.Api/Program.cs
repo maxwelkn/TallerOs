@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TallerOs.Api.Access;
+using TallerOs.Api.Audit;
+using TallerOs.Application.Audit;
+using TallerOs.Infrastructure.Audit;
 using TallerOs.Api.Data;
 using TallerOs.Api.Mail;
 using TallerOs.Api.Notifications;
@@ -81,6 +84,9 @@ builder.Services.AddScoped<IDocumentStore, DocumentStore>();
 builder.Services.AddSingleton<IDocumentFiles>(services =>
     new LocalDocumentFiles(documentFilesPath, services.GetRequiredService<ILogger<LocalDocumentFiles>>()));
 builder.Services.AddScoped<DocumentService>();
+builder.Services.AddScoped<IAuditReader>(services => new AuditReader(
+    services.GetRequiredService<AppDbContext>(), services.GetRequiredService<DocumentDbContext>()));
+builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<OutboxSender>();
 builder.Services.AddScoped<IMailOutboxReader, MailOutboxReader>();
@@ -163,6 +169,7 @@ app.MapAccessEndpoints();
 app.MapSessionEndpoints();
 app.MapPasswordEndpoints();
 app.MapAdminEndpoints();
+app.MapAuditEndpoints();
 app.MapPermissionEndpoints();
 app.MapCustomerEndpoints();
 app.MapVehicleEndpoints();

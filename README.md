@@ -1,6 +1,6 @@
 # TallerOS
 
-Sistema de gestión para un solo taller de automóviles y motocicletas. Incluye Control de acceso, Gestión de permisos, Documentos, Notificaciones, Reportes y el dominio y casos de uso del taller con pruebas unitarias y de persistencia. Las operaciones HTTP del taller incluyen clientes, vehículos, órdenes, diagnósticos y avance de reparación con autorización en servidor. La API usa C# y ASP.NET Core 10, Entity Framework Core y SQLite. React se incorporará en una etapa posterior.
+Sistema de gestión para un solo taller de automóviles y motocicletas. Incluye Control de acceso, Gestión de permisos, Documentos, Notificaciones, Reportes, Auditoría y el dominio y casos de uso del taller con pruebas unitarias y de persistencia. Las operaciones HTTP del taller incluyen clientes, vehículos, órdenes, diagnósticos y avance de reparación con autorización en servidor. La API usa C# y ASP.NET Core 10, Entity Framework Core y SQLite. React se incorporará en una etapa posterior.
 
 ## Contenedor
 
@@ -256,7 +256,7 @@ Al arrancar se aplica la migración `AddDocuments` sobre una base exclusiva, por
 
 Una escritura fallida no registra el documento. Si se escribe un archivo nuevo pero falla guardar sus metadatos, se intenta retirar solo ese archivo; un fallo de compensación se registra e informa como error. Los fallos esperables de almacenamiento, incluido un archivo registrado que haya desaparecido del disco, producen 503 sin exponer rutas internas. Una caída abrupta entre escritura y guardado todavía puede dejar un archivo huérfano: no existe una transacción distribuida entre SQLite y disco. La eliminación lógica conserva ambos recursos. Deben conservarse tanto las bases como la carpeta de archivos al trasladar los datos.
 
-Con Compose, esas rutas se montan en volúmenes nombrados como se describe en Contenedor. Auditoría RF-DOC-06 y asociaciones de documentos a órdenes todavía no están implementadas.
+Con Compose, esas rutas se montan en volúmenes nombrados como se describe en Contenedor. Los cambios de documentos quedan registrados según [Auditoría](#auditoría). Las asociaciones de documentos a órdenes están previstas.
 
 ## API externa
 
@@ -385,6 +385,142 @@ La [bitácora de delegación](docs/bitacora-asignacion-3.md) contiene los tres h
 - Los dos reportes aplican los límites de fecha en SQLite antes de agrupar. Los días siguen siendo UTC e inclusivos.
 - Un destinatario vacío o de solo espacios queda fallido al primer intento y el procesador sigue con el resto de la cola. Los fallos temporales de SMTP conservan el máximo de tres intentos.
 
+## Auditoría
+
+La etiqueta `asignacion-4` contiene el historial de operaciones del Core. Cada fila trae `id`, `actorId`, `action`, `entity`, `entityId`, `occurredUtc`, `before` y `after`. Para restablecimientos, `resetOrigin` identifica `SelfService`, `Administrator` o `LegacyUnknown` (código anterior a la migración). Se registran estados y roles explícitos. Las contraseñas, códigos, hashes, cuerpos de correo, archivos y motivos libres quedan fuera de los valores auditados.
+
+Cada evento se agrega al mismo guardado de SQLite que cambia los datos. Acceso y Permisos usan la base principal. Documentos usa su base de metadatos y conserva la compensación del archivo si el guardado falla. Las migraciones son aditivas y se aplican al arrancar. El historial comienza con las operaciones realizadas después de ese arranque. Auditoría reúne las filas de las dos bases sin importar tipos del taller.
+
+### Preparar la demostración
+
+Arranca desde un clon con la etiqueta `asignacion-4` siguiendo [Contenedor](#contenedor). Ejecuta los bloques en orden, en PowerShell 7 desde la raíz del clon. Usa el Administrador del ejemplo y dos correos ficticios nuevos para repetir la prueba. Si cambiaste el puerto, ajusta `$base` antes de ejecutar el primer bloque.
+
+```powershell
+$base = 'http://localhost:5000'
+$firstEmail = 'auditoria-a@example.test'
+$secondEmail = 'auditoria-b@example.test'
+$initialPassword = 'UsuarioDemo2026'
+$replacementPassword = 'UsuarioDemo2027'
+$forcedPassword = 'UsuarioDemo2028'
+
+function Invoke-AuditDemo($method, $path, $headers = @{}, $body = $null) {
+    $request = @{ Method = $method; Uri = "$base$path"; Headers = $headers }
+    if ($null -ne $body) {
+        $request.ContentType = 'application/json'
+        $request.Body = ConvertTo-Json $body
+    }
+    $response = Invoke-RestMethod @request
+    $response
+}
+
+function New-DemoHeaders($email, $password) {
+    $session = Invoke-AuditDemo Post '/api/access/login' @{} @{ email = $email; password = $password }
+    @{ Authorization = "Bearer $($session.token)" }
+}
+
+function Get-DemoMessage($email, $subjectStart) {
+    $page = Invoke-AuditDemo Get '/api/admin/demo-mail' $adminHeaders
+    $message = $page.messages | Where-Object {
+        $_.to -contains $email -and $_.subject.StartsWith($subjectStart)
+    } | Select-Object -First 1
+    Invoke-AuditDemo Get "/api/admin/demo-mail/$($message.id)" $adminHeaders
+}
+
+function Send-DemoMail {
+    docker compose run --rm --no-deps app send-mail
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo procesar el correo de demostración.' }
+}
+
+$adminHeaders = New-DemoHeaders 'admin@example.test' 'DemoTaller2026'
+$adminId = (Invoke-AuditDemo Get '/api/access/me' $adminHeaders).id
+foreach ($email in @($firstEmail, $secondEmail)) {
+    Invoke-AuditDemo Post '/api/access/register' @{} @{
+        name = 'Cuenta ficticia'; email = $email; password = $initialPassword
+    } | Out-Null
+}
+Send-DemoMail
+foreach ($email in @($firstEmail, $secondEmail)) {
+    $mail = Get-DemoMessage $email 'Activa'
+    $activation = [regex]::Match($mail.text, 'token=([0-9A-F]{64})').Groups[1].Value
+    Invoke-AuditDemo Get "/api/access/activate?token=$activation"
+}
+$firstHeaders = New-DemoHeaders $firstEmail $initialPassword
+$secondHeaders = New-DemoHeaders $secondEmail $initialPassword
+$firstId = (Invoke-AuditDemo Get '/api/access/me' $firstHeaders).id
+$secondId = (Invoke-AuditDemo Get '/api/access/me' $secondHeaders).id
+$from = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+```
+
+### Provocar los eventos
+
+```powershell
+$requests = '/api/permissions/requests'
+$approved = Invoke-AuditDemo Post $requests $firstHeaders @{ permission = 'WorkOrders.Read' }
+$rejected = Invoke-AuditDemo Post $requests $secondHeaders @{ permission = 'WorkOrders.Read' }
+Invoke-AuditDemo Post "$requests/$($approved.id)/approve" $adminHeaders
+Invoke-AuditDemo Post "$requests/$($rejected.id)/reject" $adminHeaders @{ reason = 'Verificación pendiente' }
+
+$tempFile = New-TemporaryFile
+try {
+    Set-Content -LiteralPath $tempFile.FullName -Value 'Documento ficticio'
+    $document = Invoke-RestMethod "$base/api/documents" -Method Post -Headers $firstHeaders -Form @{ file = $tempFile }
+    Invoke-AuditDemo Delete "/api/documents/$($document.id)" $firstHeaders
+} finally {
+    Remove-Item -LiteralPath $tempFile.FullName
+}
+
+$account = "/api/admin/users/$secondId"
+Invoke-AuditDemo Put "$account/role" $adminHeaders @{ role = 'Administrator' }
+Invoke-AuditDemo Put "$account/enabled?enabled=false" $adminHeaders
+Invoke-AuditDemo Put "$account/enabled?enabled=true" $adminHeaders
+
+Invoke-AuditDemo Post '/api/access/forgot-password' @{} @{ email = $firstEmail }
+Send-DemoMail
+$mail = Get-DemoMessage $firstEmail 'Restablece'
+$code = [regex]::Match($mail.text, '[0-9A-F]{64}').Value
+Invoke-AuditDemo Post '/api/access/reset-password' @{} @{ code = $code; newPassword = $replacementPassword }
+$firstHeaders = New-DemoHeaders $firstEmail $replacementPassword
+
+Invoke-AuditDemo Post "$account/force-reset" $adminHeaders
+Send-DemoMail
+$mail = Get-DemoMessage $secondEmail 'Restablece'
+$code = [regex]::Match($mail.text, '[0-9A-F]{64}').Value
+Invoke-AuditDemo Post '/api/access/reset-password' @{} @{ code = $code; newPassword = $forcedPassword }
+```
+
+| Acción | Entidad y actor esperados | Valor anterior → nuevo |
+| --- | --- | --- |
+| `PermissionApproved` | Solicitud aprobada, Administrador | `Pending → Applied` |
+| `PermissionRejected` | Solicitud rechazada, Administrador | `Pending → Rejected` |
+| `DocumentUploaded` | Documento, primera cuenta | `Absent → Available` |
+| `DocumentDeleted` | Mismo documento, primera cuenta | `Available → Deleted` |
+| `RoleChanged` | Segunda cuenta, Administrador | `Standard → Administrator` |
+| `UserDisabled` | Segunda cuenta, Administrador | `Enabled → Disabled` |
+| `UserEnabled` | Segunda cuenta, Administrador | `Disabled → Enabled` |
+| `PasswordResetCompleted` | Primera cuenta como actor y entidad | `PreviousCredential → NewCredential`, `SelfService` |
+| `PasswordResetForced` | Segunda cuenta, Administrador como actor | `PreviousCredential → RecoveryRequired`, `Administrator` |
+| `PasswordResetCompleted` | Segunda cuenta como actor y entidad | `RecoveryRequired → NewCredential`, `Administrator` |
+
+### Consultar y comprobar persistencia
+
+Los filtros son opcionales y se combinan. `actorId` corresponde a quien realizó el cambio. `entity` acepta `PermissionRequest`, `Document` y `UserAccount`. `from` y `to` son días UTC inclusivos en formato `YYYY-MM-DD`. La respuesta se ordena por fecha descendente, con desempate por identificador.
+
+```powershell
+$audit = '/api/admin/audit'
+$to = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+Invoke-AuditDemo Get $audit $adminHeaders
+Invoke-AuditDemo Get "${audit}?actorId=$adminId" $adminHeaders
+Invoke-AuditDemo Get "${audit}?entity=Document" $adminHeaders
+Invoke-AuditDemo Get "${audit}?from=$from&to=$to" $adminHeaders
+Invoke-AuditDemo Get "${audit}?actorId=$firstId&entity=Document&from=$from&to=$to" $adminHeaders
+(Invoke-WebRequest "$base$audit" -Headers $firstHeaders -SkipHttpErrorCheck).StatusCode
+(Invoke-WebRequest "$base${audit}?from=fecha-invalida" -Headers $adminHeaders -SkipHttpErrorCheck).StatusCode
+```
+
+En una base nueva, el historial completo contiene las diez filas de la tabla. El filtro por Administrador devuelve seis, el de Documentos devuelve dos y el combinado devuelve esas dos. Los dos últimos comandos devuelven `403` y `400`. Una llamada sin sesión devuelve `401`. La única operación expuesta sobre el historial es `GET`.
+
+Guarda los IDs de las filas de ambos orígenes. Ejecuta `docker compose down` y luego `docker compose up -d --wait` en el mismo clon. Inicia sesión otra vez como Administrador y consulta el historial. Deben aparecer los mismos IDs y valores. La [bitácora](docs/bitacora-asignacion-4.md) presenta la evidencia de la asignación.
+
 ## Componentes del Core y del negocio
 
 ```mermaid
@@ -395,7 +531,7 @@ flowchart LR
         Notificaciones[Notificaciones: bandeja, preferencias y cola SMTP]
         Documentos[Documentos: archivos privados y borrado lógico]
         Reportes[Reportes: agregación por usuario y fechas]
-        Auditoria[Auditoría: prevista]
+        Auditoria[Auditoría: historial de cambios y consulta administrativa]
     end
     subgraph Negocio[Módulo del taller]
         Taller[Taller: clientes, vehículos, órdenes, diagnósticos y revisión de entrega]
@@ -411,7 +547,9 @@ flowchart LR
     Permisos -->|aporta solicitudes por período| Reportes
     Notificaciones -->|obtiene destinatarios y roles| Acceso
     Reportes -->|obtiene actor y alcance| Acceso
-    Permisos -.->|futuro: registra resolución| Auditoria
+    Permisos -->|registra resoluciones| Auditoria
+    Acceso -->|registra cambios de cuenta| Auditoria
+    Documentos -->|registra subidas y eliminaciones| Auditoria
 ```
 
 Las flechas continuas representan conexiones implementadas y las punteadas conexiones futuras. La cola SMTP también sirve a los flujos de activación y recuperación. Todo se ejecuta dentro de la misma aplicación.
@@ -590,6 +728,7 @@ El comando restaura dependencias, compila y ejecuta todas las suites de la soluc
 - `DocumentStorageTests`, en integración: migraciones propias, SQLite y disco temporales, reapertura, filtrado real, conservación del archivo al borrar lógicamente, escritura interrumpida, tamaño real y compensación ante fallo de SQLite.
 - `DocumentHttpTests`, en integración: las cuatro rutas con sesiones válidas e inválidas, dos Estándar y un Administrador, descargas idénticas, borrado lógico, multipart y límites de 10 MiB. La fixture configura rutas temporales explícitas de metadatos y archivos; no usa la base habitual ni SMTP.
 - `DemoMailboxServiceTests`, `MailpitMailboxTests`, `MailConfigurationTests` y las pruebas HTTP de buzón: autorización, desactivación de rutas, traducción del proveedor, errores y mantenimiento de los valores seguros SMTP. Las pruebas automatizadas sustituyen Mailpit por dobles o un destino local inaccesible; no requieren Docker ni envían correo real.
+- `AuditEventTests` comprueba los nueve tipos de evento, todos los campos, reversión atómica, migración, autorización del caso de uso, filtros e inventario de rutas con SQLite temporal o dobles, sin iniciar una API. `AuditHttpTests` verifica el rechazo directo y la ausencia de rutas de escritura con la fixture HTTP.
 - `DeliveryReviewTests`, `WeatherApiWeatherTests` y `DeliveryReviewHttpTests`: regla climática, acceso/estado antes de red, formato de observación, codificación, errores, timeout, cancelación y ausencia de mutación. Usan dobles o configuración vacía explícita; no consumen una clave real ni llaman al proveedor desde las suites.
 - `WorkshopPersistenceTests`, en `TallerOs.IntegrationTests`: casos y adaptadores reales del taller con SQLite temporal, sin API ni SMTP. Comprueba flujo entre contextos, concurrencia y rollback, FK inválida, conservación tras un rechazo, compatibilidad de modelo y cierre/reapertura del archivo.
 - `WorkshopHttpTests`, en el mismo proyecto: inicia automáticamente una API real en un proceso hijo oculto, un puerto local libre y una base temporal. Prepara cuentas ficticias y sesiones, realiza login HTTP y comprueba las nueve rutas, ambos roles, permisos de lectura, entradas inválidas, estados y terminal. Al terminar detiene su proceso y elimina sus archivos temporales; no usa tu base ni envía correo.

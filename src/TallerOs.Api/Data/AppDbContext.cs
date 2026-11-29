@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using TallerOs.Domain.Audit;
+using TallerOs.Infrastructure.Audit;
 using TallerOs.Domain.Workshop;
 using TallerOs.Domain.Notifications;
 using TallerOs.Api.Infrastructure.Access;
@@ -37,6 +39,7 @@ public sealed class RecoveryCode
     public Guid UserId { get; set; }
     public string CodeHash { get; set; } = "";
     public DateTimeOffset IssuedUtc { get; set; }
+    public PasswordResetOrigin Origin { get; set; }
     public DateTimeOffset ExpiresUtc { get; set; }
     public DateTimeOffset? UsedUtc { get; set; }
 }
@@ -83,6 +86,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.MapAuditEntries();
         model.Entity<PermissionRequest>().Property(x => x.Status).HasConversion<string>().IsConcurrencyToken();
         model.Entity<PermissionRequest>().Property(x => x.Permission).HasMaxLength(100);
         model.Entity<PermissionRequest>().Property(x => x.RejectionReason).HasMaxLength(1000);

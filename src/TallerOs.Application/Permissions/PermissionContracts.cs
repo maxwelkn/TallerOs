@@ -1,4 +1,5 @@
 using TallerOs.Domain.Permissions;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.Application.Permissions;
 
@@ -16,5 +17,5 @@ public interface IPermissionRequestStore
     Task<IReadOnlyList<PermissionRequest>> List(Guid? requesterId, bool pendingOnly,
         CancellationToken cancellationToken);
     void Add(PermissionRequest request);
-    Task<bool> Save(CancellationToken cancellationToken);
+    Task<bool> Save(CancellationToken cancellationToken, AuditEntry? audit = null);
 }

@@ -1,6 +1,7 @@
 using TallerOs.Application.Access;
 using TallerOs.Application.Common;
 using TallerOs.Domain.Documents;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.Application.Documents;
 
@@ -18,7 +19,8 @@ public sealed class DocumentService(IDocumentStore store, IDocumentFiles files,
         try
         {
             store.Add(document);
-            await store.Save(cancellationToken);
+            await store.Save(new(actor.Id, AuditAction.DocumentUploaded, AuditEntity.Document, document.Id,
+                document.UploadedUtc, "Absent", "Available"), cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -67,7 +69,8 @@ public sealed class DocumentService(IDocumentStore store, IDocumentFiles files,
                 return Outcome<DocumentView>.Fail(Failure.Forbidden, "No tienes acceso a este documento.");
 
             document.Delete(actor.Id, actor.IsAdministrator);
-            await store.Save(cancellationToken);
+            await store.Save(new(actor.Id, AuditAction.DocumentDeleted, AuditEntity.Document, document.Id,
+                clock.GetUtcNow(), "Available", "Deleted"), cancellationToken);
             return new Outcome<DocumentView>(DocumentView.From(document));
         });
 

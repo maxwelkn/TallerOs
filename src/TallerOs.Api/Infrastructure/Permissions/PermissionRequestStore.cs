@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using TallerOs.Api.Data;
 using TallerOs.Application.Permissions;
 using TallerOs.Domain.Permissions;
+using TallerOs.Domain.Audit;
+using TallerOs.Infrastructure.Audit;
 
 namespace TallerOs.Api.Infrastructure.Permissions;
 
@@ -23,8 +25,9 @@ public sealed class PermissionRequestStore(AppDbContext db) : IPermissionRequest
 
     public void Add(PermissionRequest request) => db.PermissionRequests.Add(request);
 
-    public async Task<bool> Save(CancellationToken cancellationToken)
+    public async Task<bool> Save(CancellationToken cancellationToken, AuditEntry? audit = null)
     {
+        if (audit is not null) db.StageAuditEntry(audit);
         try
         {
             await db.SaveChangesAsync(cancellationToken);

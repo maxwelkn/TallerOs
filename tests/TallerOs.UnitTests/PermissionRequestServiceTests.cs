@@ -3,6 +3,7 @@ using TallerOs.Application.Common;
 using TallerOs.Application.Permissions;
 using TallerOs.Application.Workshop;
 using TallerOs.Domain.Permissions;
+using TallerOs.Domain.Audit;
 
 namespace TallerOs.UnitTests;
 
@@ -312,7 +313,7 @@ public sealed class PermissionRequestServiceTests
             CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PermissionRequest>>(Requests
                 .Where(x => requesterId is null || x.RequesterId == requesterId)
                 .Where(x => !pendingOnly || x.Status == PermissionRequestStatus.Pending).ToArray());
-        public Task<bool> Save(CancellationToken cancellationToken)
+        public Task<bool> Save(CancellationToken cancellationToken, AuditEntry? audit = null)
         {
             SaveCount++;
             return Task.FromResult(true);

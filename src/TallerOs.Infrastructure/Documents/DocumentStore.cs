@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TallerOs.Application.Documents;
 using TallerOs.Domain.Documents;
+using TallerOs.Domain.Audit;
+using TallerOs.Infrastructure.Audit;
 
 namespace TallerOs.Infrastructure.Documents;
 
@@ -19,8 +21,11 @@ public sealed class DocumentStore(DocumentDbContext db, ILogger<DocumentStore> l
 
     public void Add(Document document) => db.Documents.Add(document);
 
-    public async Task Save(CancellationToken cancellationToken) =>
+    public async Task Save(AuditEntry audit, CancellationToken cancellationToken)
+    {
+        db.StageAuditEntry(audit);
         await Access(() => db.SaveChangesAsync(cancellationToken));
+    }
 
     private async Task<T> Access<T>(Func<Task<T>> operation)
     {
