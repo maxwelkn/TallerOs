@@ -121,6 +121,7 @@ public sealed class PermissionsWorkshopIntegrationTests
             await connection.OpenAsync();
             var services = new ServiceCollection();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
+            services.AddLogging();
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentActor, HttpCurrentActor>();
             services.AddScoped<IAccessPermissions, AccessPermissions>();
