@@ -3,7 +3,8 @@ import { CarFront, ClipboardList, LogOut, ShieldCheck, UserRound } from 'lucide-
 import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router'
 import { AccountPage, roleLabels } from '../features/access/AccountPage'
 import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
-import { AdminUsers } from '../features/administration/Administration'
+import { AdminRequests, AdminUsers } from '../features/administration/Administration'
+import { MyRequests } from '../features/permissions/Permissions'
 import { Reception } from '../features/workshop/Reception'
 import { Workbench } from '../features/workshop/Workbench'
 import { createApi, errorMessage, type Account } from '../shared/api'
@@ -11,7 +12,7 @@ import { createApi, errorMessage, type Account } from '../shared/api'
 type Session = { token: string; account: Account }
 
 const publicApi = createApi()
-const privatePaths = new Set(['/taller', '/recepcion', '/cuenta', '/administracion', '/administracion/usuarios'])
+const privatePaths = new Set(['/taller', '/recepcion', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes'])
 
 function canReturnTo(path: unknown): path is string {
   if (typeof path !== 'string') return false
@@ -88,9 +89,11 @@ export function App() {
   function page() {
     if (path === '/recepcion') return <Reception api={api} />
     if (path === '/cuenta') return <AccountPage account={account} api={api} onPasswordChanged={endSession} />
+    if (path === '/cuenta/solicitudes') return isAdmin ? <Navigate to="/cuenta" replace /> : <MyRequests api={api} />
     if (inAdministration && !isAdmin) return <Forbidden />
     if (path === '/administracion') return <Navigate to="/administracion/usuarios" replace />
     if (path === '/administracion/usuarios') return <AdminUsers api={api} actor={account} onRoleChanged={refreshAccount} onPasswordReset={endSession} />
+    if (path === '/administracion/solicitudes') return <AdminRequests api={api} actor={account} />
     return <Workbench api={api} account={account} orderId={orderId} />
   }
 

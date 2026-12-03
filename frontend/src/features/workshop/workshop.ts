@@ -19,14 +19,6 @@ type Vehicle = { id: string; customerId: string; licensePlate: string; descripti
 type Customer = { id: string; name: string }
 export type OrderRow = Order & { vehicle?: Vehicle; customer?: Customer }
 
-export type PermissionRequest = {
-  id: string
-  permission: string
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Applied'
-  createdUtc: string
-  rejectionReason?: string
-}
-
 export const vehicleTypes = {
   Automobile: 'Automóvil',
   Motorcycle: 'Motocicleta',

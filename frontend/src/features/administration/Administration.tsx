@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, RefreshCw, Search, ShieldCheck, UsersRound } from 'lucide-react'
+import { Check, ClipboardCheck, RefreshCw, Search, ShieldCheck, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
-import { errorMessage, type Account, type Api } from '../../shared/api'
+import { ApiError, errorMessage, type Account, type Api } from '../../shared/api'
 import { roleLabels } from '../access/AccountPage'
+import { permissionLabel, requestDate, type PermissionRequest } from '../permissions/Permissions'
 
 type User = Account & { emailConfirmed: boolean }
 type Message = { message: string }
@@ -41,6 +42,7 @@ function AdminLayout({ title, description, section, loading, onRefresh, children
       </header>
       <nav className="management-nav" aria-label="Administración">
         <Link to="/administracion/usuarios" aria-current={section === 'users' ? 'page' : undefined}><UsersRound size={18} aria-hidden /> Usuarios</Link>
+        <Link to="/administracion/solicitudes" aria-current={section === 'requests' ? 'page' : undefined}><ClipboardCheck size={18} aria-hidden /> Solicitudes</Link>
       </nav>
       {children}
     </main>
@@ -173,6 +175,109 @@ function UserDetails({ user, isSelf, onSave, onBusy }: { user: User; isSelf: boo
         </div>
       </div>}
       {error && <p className="notice notice-error" role="alert">{error}</p>}
+    </section>
+  )
+}
+
+export function AdminRequests({ api, actor }: { api: Api; actor: Account }) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [requests, users] = await Promise.all([
+      api<PermissionRequest[]>('/permissions/requests/pending', { signal }),
+      api<User[]>('/admin/users', { signal }),
+    ])
+    const accounts = new Map(users.map((user) => [user.id, user]))
+    return requests.map((request) => ({ request, user: accounts.get(request.requesterId) }))
+  }, [api])
+  const query = useAdminQuery(load)
+  const [selectedId, setSelectedId] = useState('')
+  const [success, setSuccess] = useState('')
+  const [busy, setBusy] = useState(false)
+  const selected = query.data?.find((item) => item.request.id === selectedId)
+  const visible = query.data ?? []
+
+  async function resolve(request: PermissionRequest, approve: boolean, reason: string) {
+    try {
+      await api<PermissionRequest>(`/permissions/requests/${encodeURIComponent(request.id)}/${approve ? 'approve' : 'reject'}`, {
+        method: 'POST', body: approve ? undefined : { reason },
+      })
+      setSuccess(approve ? 'Solicitud aprobada. El permiso ya está aplicado.' : 'Solicitud rechazada con el motivo indicado.')
+      setSelectedId('')
+      query.refresh()
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        setSuccess('La solicitud cambió. Se actualizarán las solicitudes pendientes.')
+        setSelectedId('')
+        query.refresh()
+        return
+      }
+      throw failure
+    }
+  }
+
+  return (
+    <AdminLayout title="Solicitudes de acceso" description="Revisa quién solicita consultar las órdenes del taller." section="requests" loading={query.loading || busy} onRefresh={query.refresh}>
+      {success && <p className="notice notice-success" role="status"><Check size={18} aria-hidden />{success}</p>}
+      <AdminQueryState {...query} text="Cargando solicitudes pendientes…" />
+      {query.data && <div className="management-grid directory">
+        <section className="management-card" aria-label="Solicitudes pendientes">
+          <h2>Por revisar <span className="status-badge">{visible.length}</span></h2>
+          {visible.length ? <ul className="management-list">{visible.map(({ request, user }) => <li key={request.id}>
+            <button type="button" className="management-row request-row" disabled={busy} aria-pressed={request.id === selectedId} onClick={() => { setSuccess(''); setSelectedId(request.id) }}>
+              <span><strong>{user?.name ?? 'Usuario ' + request.requesterId.slice(0, 8)}</strong><span>{permissionLabel(request.permission)}</span></span>
+              <time dateTime={request.createdUtc}>{requestDate(request.createdUtc)}</time>
+            </button>
+          </li>)}</ul> : <p className="management-empty">No hay solicitudes pendientes.</p>}
+        </section>
+        {selected && <RequestDetails key={selected.request.id} request={selected.request} user={selected.user} isSelf={selected.request.requesterId === actor.id} onBusy={setBusy} onResolve={(approve, reason) => resolve(selected.request, approve, reason)} />}
+      </div>}
+    </AdminLayout>
+  )
+}
+
+function RequestDetails({ request, user, isSelf, onResolve, onBusy }: {
+  request: PermissionRequest; user?: User; isSelf: boolean; onResolve: (approve: boolean, reason: string) => Promise<void>; onBusy: (value: boolean) => void
+}) {
+  const [action, setAction] = useState<'approve' | 'reject'>('approve')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || isSelf) return
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
+    setError('')
+    if (action === 'reject' && !reason) {
+      setError('Indica el motivo del rechazo.')
+      return
+    }
+    setBusy(true)
+    onBusy(true)
+    try {
+      await onResolve(action === 'approve', reason)
+    } catch (failure) {
+      setError(errorMessage(failure))
+    } finally {
+      onBusy(false)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="management-card">
+      <h2>{user?.name ?? 'Solicitud de acceso'}</h2>
+      <p>{user?.email ?? request.requesterId}</p>
+      <p>{permissionLabel(request.permission)}</p>
+      {isSelf ? <p className="notice">Otra persona con rol Administrador debe resolver tu solicitud.</p> : <form className="form-stack" onSubmit={confirm} aria-busy={busy}>
+        <label className="field-label">Resolución
+          <select value={action} disabled={busy} onChange={(event) => setAction(event.target.value === 'reject' ? 'reject' : 'approve')}>
+            <option value="approve">Aprobar y conceder acceso</option>
+            <option value="reject">Rechazar con motivo</option>
+          </select>
+        </label>
+        {action === 'reject' && <label className="field-label">Motivo del rechazo<textarea name="reason" rows={3} maxLength={1000} required readOnly={busy} /></label>}
+        {error && <p className="notice notice-error" role="alert">{error}</p>}
+        <button type="submit" className="button primary" disabled={busy}>{busy ? 'Guardando…' : action === 'approve' ? 'Aprobar solicitud' : 'Rechazar solicitud'}</button>
+      </form>}
     </section>
   )
 }

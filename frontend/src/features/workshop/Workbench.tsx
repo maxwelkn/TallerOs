@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, CarFront, CircleAlert, ClipboardList, FilterX, LockKeyhole, RefreshCw, Plus, Search, X } from 'lucide-react'
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, CarFront, CircleAlert, ClipboardList, FilterX, RefreshCw, Plus, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, errorMessage, type Account, type Api } from '../../shared/api'
+import { PermissionPanel } from '../permissions/Permissions'
 import { OrderPanel, Plate, StatusBadge } from './OrderPanel'
-import { loadWorkbench, normalizeSearch, shortOrderId, stageOrder, stages, vehicleTypes, type OrderRow, type PermissionRequest } from './workshop'
+import { loadWorkbench, normalizeSearch, shortOrderId, stageOrder, stages, vehicleTypes, type OrderRow } from './workshop'
 
 type Board = { kind: 'loading' } | { kind: 'forbidden' } | { kind: 'error'; message: string } |
   { kind: 'ready'; rows: OrderRow[]; incomplete: boolean }
@@ -124,7 +125,7 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
         </>
       )}
       {board.kind === 'loading' && <div className="skeleton-board" role="status"><span className="sr-only">Cargando órdenes</span><div /><div /><div /></div>}
-      {board.kind === 'forbidden' && <PermissionPanel api={api} account={account} onCheck={update} />}
+      {board.kind === 'forbidden' && <PermissionPanel api={api} eligible={account.role === 'Standard'} onCheck={update} />}
       {board.kind === 'error' && <div className="empty-panel"><h2>No se pudieron cargar las órdenes</h2><p role="alert">{board.message}</p><button className="button ghost" type="button" onClick={update}>Reintentar</button></div>}
     </main>
   )
@@ -132,57 +133,4 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
 
 function WrenchIcon() {
   return <ArrowDownRight className="repair-mark" size={16} strokeWidth={2.5} aria-hidden />
-}
-
-function PermissionPanel({ api, account, onCheck }: { api: Api; account: Account; onCheck: () => void }) {
-  const [requests, setRequests] = useState<PermissionRequest[]>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [reload, setReload] = useState(0)
-  const eligible = account.role === 'Standard'
-
-  useEffect(() => {
-    if (!eligible) return
-    const controller = new AbortController()
-    api<PermissionRequest[]>('/permissions/requests/mine', { signal: controller.signal })
-      .then((result) => { if (!controller.signal.aborted) setRequests(result) })
-      .catch((failure: unknown) => { if (!controller.signal.aborted) setError(errorMessage(failure)) })
-    return () => controller.abort()
-  }, [api, eligible, reload])
-
-  const own = requests?.filter((item) => item.permission === 'WorkOrders.Read')
-  const pending = own?.some((item) => item.status === 'Pending' || item.status === 'Approved')
-  const applied = own?.some((item) => item.status === 'Applied')
-  const rejected = own?.filter((item) => item.status === 'Rejected').sort((a, b) => Date.parse(b.createdUtc) - Date.parse(a.createdUtc))[0]
-
-  async function requestPermission() {
-    if (busy) return
-    setError('')
-    setBusy(true)
-    try {
-      const result = await api<PermissionRequest>('/permissions/requests', { method: 'POST', body: { permission: 'WorkOrders.Read' } })
-      setRequests((current) => [result, ...(current ?? [])])
-    } catch (failure) {
-      setError(errorMessage(failure))
-      setReload((value) => value + 1)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="empty-panel restricted">
-      <div className="empty-icon"><LockKeyhole size={25} aria-hidden /></div>
-      <h2>Necesitas acceso para consultar órdenes</h2>
-      <p>{eligible ? 'Un administrador del taller debe aprobar el acceso a la mesa de trabajo.' : 'TallerOS no permitió consultar las órdenes con esta cuenta.'}</p>
-      {pending && <p className="notice" role="status">Tu solicitud está pendiente de revisión.</p>}
-      {!pending && rejected && <p className="notice" role="status">Solicitud rechazada. {rejected.rejectionReason}</p>}
-      {eligible && !requests && !error && <p role="status">Consultando tu solicitud…</p>}
-      {error && <p className="notice notice-error" role="alert">{error}</p>}
-      <div className="action-row">
-        {eligible && requests && !pending && !applied && <button className="button primary" type="button" disabled={busy} onClick={requestPermission}>{busy ? 'Enviando…' : 'Solicitar acceso'}</button>}
-        <button className="button ghost" type="button" onClick={() => { setError(''); setReload((value) => value + 1); onCheck() }}>{eligible ? 'Comprobar acceso' : 'Reintentar'}</button>
-      </div>
-    </section>
-  )
 }

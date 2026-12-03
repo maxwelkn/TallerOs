@@ -255,9 +255,12 @@ svg { flex: 0 0 auto; }
 .management-row > span:first-child > span, .management-row time, .request-history time { color: var(--muted); font-size: .88rem; }
 .management-row:hover, .management-row[aria-pressed=true] { background: var(--wash); }
 .management-row[aria-pressed=true] { border-left-color: #20716c; }
+.management-row.request-row { grid-template-columns: minmax(0, 1fr) auto; }
 .management-empty { padding-block: 12px; }
 .management-confirm { display: grid; gap: 8px; width: 100%; padding: 14px; border: 1px solid #a7c9c4; border-radius: 5px; background: #f2f8f7; }
 .management-confirm h3 { line-height: 1.2; }
+.request-history li { display: grid; gap: 5px; padding: 10px 0; }
+.request-history li > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 @media (max-width: 850px) {
   .app-header-inner { gap: 14px; }
   .account-name { display: none; }
@@ -271,4 +274,5 @@ svg { flex: 0 0 auto; }
   .account-link { min-width: 34px; justify-content: center; padding-inline: 4px; }
   .management-row { grid-template-columns: 1fr auto; }
   .management-row > span:last-child { grid-column: 2; }
+  .management-row.request-row { grid-template-columns: 1fr; gap: 4px; }
 }

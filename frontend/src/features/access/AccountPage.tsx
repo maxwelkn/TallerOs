@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { KeyRound } from 'lucide-react'
+import { Link } from 'react-router'
 import { errorMessage, type Account, type Api } from '../../shared/api'
 import { AccessFeedback, passwordHint } from './AccessPages'
 
@@ -41,6 +42,7 @@ export function AccountPage({ account, api, onPasswordChanged }: { account: Acco
           <h2>{account.name}</h2>
           <p>{account.email}</p>
           <span className="status-badge">{roleLabels[account.role]}</span>
+          {account.role === 'Standard' && <Link className="button ghost" to="/cuenta/solicitudes">Mis solicitudes</Link>}
         </section>
         <section className="management-card">
           <h2 className="management-title"><KeyRound size={22} aria-hidden /> Cambiar contraseña</h2>
