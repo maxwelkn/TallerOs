@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
-import { CarFront, ClipboardList, LogOut, UserRound } from 'lucide-react'
+import { CarFront, ClipboardList, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router'
 import { AccountPage, roleLabels } from '../features/access/AccountPage'
 import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
+import { AdminUsers } from '../features/administration/Administration'
 import { Reception } from '../features/workshop/Reception'
 import { Workbench } from '../features/workshop/Workbench'
 import { createApi, errorMessage, type Account } from '../shared/api'
@@ -10,7 +11,7 @@ import { createApi, errorMessage, type Account } from '../shared/api'
 type Session = { token: string; account: Account }
 
 const publicApi = createApi()
-const privatePaths = new Set(['/taller', '/recepcion', '/cuenta'])
+const privatePaths = new Set(['/taller', '/recepcion', '/cuenta', '/administracion', '/administracion/usuarios'])
 
 function canReturnTo(path: unknown): path is string {
   if (typeof path !== 'string') return false
@@ -49,6 +50,11 @@ export function App() {
     navigate('/entrar', { replace: true })
   }
 
+  async function refreshAccount() {
+    const account = await api<Account>('/access/me')
+    setSession((current) => current && current.token === token ? { ...current, account } : current)
+  }
+
   async function signOut() {
     setLoggingOut(true)
     setLogoutError('')
@@ -74,12 +80,17 @@ export function App() {
   if (!session) return <Navigate to="/entrar" replace state={{ returnTo: path + location.search }} />
 
   const account = session.account
+  const isAdmin = account.role === 'Administrator'
+  const inAdministration = path.startsWith('/administracion')
   const inAccount = path.startsWith('/cuenta')
   const inWorkshop = path === '/taller' || Boolean(orderId)
 
   function page() {
     if (path === '/recepcion') return <Reception api={api} />
     if (path === '/cuenta') return <AccountPage account={account} api={api} onPasswordChanged={endSession} />
+    if (inAdministration && !isAdmin) return <Forbidden />
+    if (path === '/administracion') return <Navigate to="/administracion/usuarios" replace />
+    if (path === '/administracion/usuarios') return <AdminUsers api={api} actor={account} onRoleChanged={refreshAccount} onPasswordReset={endSession} />
     return <Workbench api={api} account={account} orderId={orderId} />
   }
 
@@ -92,6 +103,7 @@ export function App() {
           <nav className="app-nav" aria-label="Navegación principal">
             <Link to="/taller" aria-label="Mesa de trabajo" aria-current={inWorkshop ? 'page' : undefined}><ClipboardList size={19} aria-hidden /> <span>Mesa de trabajo</span></Link>
             <Link to="/recepcion" aria-label="Recepción" aria-current={path === '/recepcion' ? 'page' : undefined}><CarFront size={19} aria-hidden /> <span>Recepción</span></Link>
+            {isAdmin && <Link to="/administracion/usuarios" aria-label="Administración" aria-current={inAdministration ? 'page' : undefined}><ShieldCheck size={19} aria-hidden /> <span>Administración</span></Link>}
           </nav>
           <div className="account">
             <div className="account-name"><strong>{account.name}</strong><span>{roleLabels[account.role]}</span></div>
@@ -105,5 +117,18 @@ export function App() {
       {logoutError && <p className="notice notice-error logout-notice" role="alert">{logoutError}</p>}
       {page()}
     </>
+  )
+}
+
+function Forbidden() {
+  return (
+    <main id="main" tabIndex={-1} className="workspace">
+      <section className="empty-panel">
+        <div className="empty-icon"><ShieldCheck size={24} aria-hidden /></div>
+        <h1>Acceso reservado a Administradores</h1>
+        <p>Tu cuenta puede continuar con las operaciones del taller.</p>
+        <Link className="button primary" to="/taller">Volver a la mesa</Link>
+      </section>
+    </main>
   )
 }
