@@ -162,7 +162,7 @@ export function Reception({ api }: { api: Api }) {
                       </select>
                     </label>
                     <label className="field-label">Placa<input name="licensePlate" required disabled={busy} /></label>
-                    <label className="field-label">Descripción del vehículo<input name="description" required disabled={busy} /></label>
+                    <label className="field-label">Descripción del vehículo<input name="description" placeholder="Ej. Hyundai Tucson gris" required disabled={busy} /></label>
                     <label className="field-label">Tipo de vehículo
                       <select name="type" disabled={busy}>{Object.entries(vehicleTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
                     </label>
@@ -170,7 +170,7 @@ export function Reception({ api }: { api: Api }) {
                 )}
                 {mode === 'customer' && (
                   <>
-                    <label className="field-label">Nombre del cliente<input name="name" autoComplete="name" required disabled={busy} /></label>
+                    <label className="field-label">Nombre del cliente<input name="name" autoComplete="name" placeholder="Ej. Ana Pérez" required disabled={busy} /></label>
                     <label className="field-label">Teléfono<input name="phone" type="tel" autoComplete="tel" required disabled={busy} /></label>
                   </>
                 )}

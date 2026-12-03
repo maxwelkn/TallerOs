@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bike, CarFront, Check, CircleAlert, ClipboardPenLine, FileText, Hash, UserRound } from 'lucide-react'
 import { useBlocker } from 'react-router'
 import { ApiError, errorMessage, type Api } from '../../shared/api'
@@ -18,7 +18,7 @@ export function StatusBadge({ stage }: { stage: Stage }) {
   return <span className={`status-badge status-${stage}`}><Icon size={14} aria-hidden />{item.label}</span>
 }
 
-export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onTransition }: { id: string; row?: OrderRow; api: Api; refresh: number; focusDetail: boolean; openAction?: ReactNode; onTransition: (order: OrderDetail) => void }) {
+export function OrderPanel({ id, row, api, refresh, visible, onTransition }: { id: string; row?: OrderRow; api: Api; refresh: number; visible: boolean; onTransition: (order: OrderDetail) => void }) {
   const [detail, setDetail] = useState<DetailState>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -33,8 +33,7 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
   const input = useRef<HTMLTextAreaElement>(null)
   const dirty = draft.trim().length > 0
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    return (dirty || saving) && (currentLocation.pathname !== nextLocation.pathname ||
-      (!focusDetail && currentLocation.search !== nextLocation.search))
+    return (dirty || saving) && currentLocation.pathname !== nextLocation.pathname
   })
 
   useEffect(() => {
@@ -71,12 +70,10 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
 
   const ready = detail.kind === 'ready'
   useEffect(() => {
-    if (focusDetail && ready) heading.current?.focus({ preventScroll: true })
-  }, [focusDetail, ready])
-
-  useEffect(() => {
-    if (editing && ready) input.current?.focus()
-  }, [editing, ready])
+    if (!visible || !ready) return
+    if (editing) input.current?.focus()
+    else heading.current?.focus({ preventScroll: true })
+  }, [visible, editing, ready])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -129,10 +126,10 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
           <span className="vehicle-symbol"><VehicleIcon size={26} strokeWidth={1.65} aria-hidden /></span>
           <div>
             <h2 tabIndex={-1} ref={heading}><Plate value={vehicle?.licensePlate} /></h2>
-            <p>{vehicle?.description ?? 'Vehículo sin datos de consulta'}</p>
+            <p className="vehicle-description">{vehicle?.description ?? 'Vehículo sin datos de consulta'}</p>
+            <p className="detail-owner"><UserRound size={16} aria-hidden />{customer?.name ?? 'Cliente sin datos de consulta'}</p>
           </div>
         </div>
-        <div className="detail-owner"><UserRound size={16} aria-hidden />{customer?.name ?? 'Cliente sin datos de consulta'}</div>
       </div>
 
       <section className="detail-section">
@@ -140,45 +137,13 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
         <p className="reason">{order.reason}</p>
       </section>
 
-      <section className="detail-section">
-        <h3>Etapas de reparación</h3>
-        <ol className="repair-progress">
-          {stageOrder.map((stage, index) => (
-            <li key={stage} className={index < activeStageIndex ? 'stage-complete' : index === activeStageIndex ? 'stage-current' : ''} aria-current={index === activeStageIndex ? 'step' : undefined}>
-              <span className="stage-dot">{index < activeStageIndex && <Check size={12} aria-hidden />}</span>
-              <span>{stages[stage].label}</span>
-              {index === activeStageIndex && <span className="current-label">Actual</span>}
-            </li>
-          ))}
-        </ol>
-        {transitionStatus && <p className="notice notice-success" role="status">Estado actualizado a {transitionStatus}.</p>}
-        {focusDetail && !editing && (
-          <OrderTransition
-            key={order.status + ':' + transitionAttempt}
-            order={order}
-            api={api}
-            onUpdated={(updated) => {
-              setDetail({ kind: 'ready', order: updated })
-              setTransitionStatus(stages[updated.status].label.toLocaleLowerCase('es-DO'))
-              onTransition(updated)
-              heading.current?.focus({ preventScroll: true })
-            }}
-            onReview={() => {
-              setAttempt((value) => value + 1)
-            }}
-          />
-        )}
-      </section>
-
-      {focusDetail && order.status === 'InRepair' && <DeliveryReview key={order.id} id={order.id} api={api} />}
-
       <section className="detail-section diagnoses">
         <div className="section-title"><h3>Diagnósticos</h3><span>{order.diagnoses.length}</span></div>
         {order.diagnoses.length ? (
           <ul className="diagnosis-list">{order.diagnoses.map((diagnosis) => <li key={diagnosis.id}><FileText size={17} aria-hidden /><p>{diagnosis.description}</p></li>)}</ul>
         ) : <p className="muted">Todavía no se ha registrado un diagnóstico.</p>}
         {success && <p className="notice notice-success" role="status"><Check size={18} aria-hidden /> Diagnóstico guardado.</p>}
-        {!focusDetail ? openAction : editing ? (
+        {editing ? (
           <form className="form-stack diagnosis-form" onSubmit={save} aria-busy={saving}>
             <label className="field-label">Descripción del diagnóstico
               <textarea ref={input} required rows={4} value={draft} readOnly={saving} onChange={(event) => setDraft(event.target.value)} aria-describedby={saveError ? 'diagnosis-error' : undefined} />
@@ -198,6 +163,39 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
           </form>
         ) : <button className="button primary" type="button" onClick={() => { setSuccess(false); setEditing(true) }}><ClipboardPenLine size={18} aria-hidden /> Registrar diagnóstico</button>}
       </section>
+
+      <section className="detail-section">
+        <h3>Etapas de reparación</h3>
+        <ol className="repair-progress">
+          {stageOrder.map((stage, index) => (
+            <li key={stage} className={index < activeStageIndex ? 'stage-complete' : index === activeStageIndex ? 'stage-current' : ''} aria-current={index === activeStageIndex ? 'step' : undefined}>
+              <span className="stage-dot">{index < activeStageIndex && <Check size={12} aria-hidden />}</span>
+              <span>{stages[stage].label}</span>
+              {index === activeStageIndex && <span className="current-label">Actual</span>}
+            </li>
+          ))}
+        </ol>
+        {transitionStatus && <p className="notice notice-success" role="status">Estado actualizado a {transitionStatus}.</p>}
+        {!editing && (
+          <OrderTransition
+            key={order.status + ':' + transitionAttempt}
+            order={order}
+            api={api}
+            onUpdated={(updated) => {
+              setDetail({ kind: 'ready', order: updated })
+              setTransitionStatus(stages[updated.status].label.toLocaleLowerCase('es-DO'))
+              onTransition(updated)
+              heading.current?.focus({ preventScroll: true })
+            }}
+            onReview={() => {
+              setAttempt((value) => value + 1)
+            }}
+          />
+        )}
+      </section>
+
+      {order.status === 'InRepair' && <DeliveryReview key={order.id} id={order.id} api={api} />}
+
     </article>
   )
 }

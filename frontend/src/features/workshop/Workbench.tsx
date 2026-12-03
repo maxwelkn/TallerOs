@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, CarFront, CircleAlert, ClipboardList, FilterX, RefreshCw, Plus, Search, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowUpRight, CircleAlert, ClipboardList, FilterX, PanelRightClose, PanelRightOpen, RefreshCw, Plus, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, errorMessage, type Account, type Api } from '../../shared/api'
 import { PermissionPanel } from '../permissions/Permissions'
@@ -22,6 +22,17 @@ function matchesStage(row: OrderRow, filter: string) {
 export function Workbench({ api, orderId, account }: { api: Api; orderId?: string; account: Account }) {
   const [board, setBoard] = useState<Board>({ kind: 'loading' })
   const [refresh, setRefresh] = useState(0)
+  const [hiddenOrder, setHiddenOrder] = useState<string>()
+  const showButton = useRef<HTMLButtonElement>(null)
+  const orderVisible = Boolean(orderId && orderId !== hiddenOrder)
+
+  useEffect(() => {
+    setHiddenOrder(undefined)
+  }, [orderId])
+
+  useEffect(() => {
+    if (orderId && orderId === hiddenOrder) showButton.current?.focus()
+  }, [orderId, hiddenOrder])
   const [params, setParams] = useSearchParams()
   const search = params.get('q') ?? ''
   const requestedFilter = params.get('estado')
@@ -55,11 +66,10 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
     const matchable = normalizeSearch(`${row.vehicle?.licensePlate ?? ''} ${row.vehicle?.description ?? ''} ${row.customer?.name ?? ''} ${row.reason} ${shortOrderId(row.id)}`)
     return matchesStage(row, filter) && terms.every((term) => matchable.includes(term))
   })
-  const selectedId = orderId ?? visible[0]?.id
-  const selected = rows.find((row) => row.id === selectedId)
+  const selected = rows.find((row) => row.id === orderId)
 
   return (
-    <main id="main" tabIndex={-1} className={`workspace ${orderId && board.kind === 'ready' ? 'workspace-with-order' : ''}`}>
+    <main id="main" tabIndex={-1} className={`workspace ${orderVisible && board.kind === 'ready' ? 'workspace-with-order' : ''}`}>
       <div className="workspace-heading">
         <div>
           <h1>Mesa de trabajo</h1>
@@ -75,9 +85,10 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
             <span><WrenchIcon /><strong>{inRepairCount}</strong> en reparación</span>
           </div>
           {board.incomplete && <p className="notice" role="status"><CircleAlert size={18} aria-hidden />Algunos datos de vehículos o clientes no están disponibles. Puedes consultar las órdenes.</p>}
-          <div className="workbench">
+          <div className={orderVisible ? "workbench workbench-expanded" : "workbench"}>
             <section className="order-list" aria-label="Órdenes de reparación">
               <div className="list-tools">
+                {orderId && !orderVisible && <button ref={showButton} type="button" className="button ghost show-order" aria-controls="order-pane" aria-expanded={false} onClick={() => setHiddenOrder(undefined)}><PanelRightOpen size={18} aria-hidden /> Mostrar expediente{selected?.vehicle?.licensePlate ? ' de ' + selected.vehicle.licensePlate : ''}</button>}
                 <div className="search-field">
                   <Search size={19} aria-hidden />
                   <input aria-label="Buscar órdenes" placeholder="Buscar por placa, cliente o motivo" type="search" value={search} onChange={(event) => updateFilter('q', event.target.value)} />
@@ -95,7 +106,11 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
                 <ul className="order-rows">
                   {visible.map((row) => (
                     <li key={row.id}>
-                      <Link to={`/ordenes/${row.id}${queryString}`} className="order-row" aria-current={row.id === orderId ? 'location' : undefined} data-previewed={row.id === selectedId}>
+                      <Link to={`/ordenes/${row.id}${queryString}`} className="order-row" aria-current={row.id === orderId ? 'location' : undefined} onClick={(event) => {
+                          if (row.id === orderId && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+                            setHiddenOrder(undefined)
+                          }
+                        }}>
                         <Plate value={row.vehicle?.licensePlate} />
                         <span className="row-identity"><strong>{row.vehicle?.description ?? `Orden ${shortOrderId(row.id)}`}</strong><span>{row.customer?.name ?? (row.vehicle ? vehicleTypes[row.vehicle.type] : 'Vehículo sin datos de consulta')}</span></span>
                         <StatusBadge stage={row.status} />
@@ -115,12 +130,14 @@ export function Workbench({ api, orderId, account }: { api: Api; orderId?: strin
               )}
               <div className="table-foot">{visible.length} de {rows.length} {rows.length === 1 ? 'orden' : 'órdenes'}</div>
             </section>
-            <section className="order-pane" aria-label="Detalle de la orden">
-              {orderId && <Link className="return-link" to={`/taller${queryString}`}><ArrowLeft size={18} aria-hidden /> Volver a las órdenes</Link>}
-              {selectedId ? <OrderPanel key={selectedId} id={selectedId} row={selected} api={api} refresh={refresh} focusDetail={Boolean(orderId)} openAction={<Link className="button primary" to={'/ordenes/' + selectedId + queryString}>Abrir orden <ArrowUpRight size={17} aria-hidden /></Link>} onTransition={(order) => setBoard((current) => current.kind === 'ready' ? { ...current, rows: current.rows.map((row) => row.id === order.id ? { ...row, status: order.status } : row) } : current)} /> : (
-                <div className="blank-list detail-placeholder"><CarFront size={27} aria-hidden /><h2>Detalle de la orden</h2><p>Selecciona una orden para consultar el diagnóstico y el estado.</p></div>
-              )}
-            </section>
+            {orderId && (
+              <section id="order-pane" className="order-pane" aria-label="Expediente de la orden" hidden={!orderVisible}>
+                <div className="order-pane-tools">
+                  <button type="button" className="button ghost" aria-controls="order-pane" aria-expanded={orderVisible} onClick={() => setHiddenOrder(orderId)}><PanelRightClose size={17} aria-hidden /> Ocultar expediente</button>
+                </div>
+                <OrderPanel key={orderId} id={orderId} row={selected} api={api} refresh={refresh} visible={orderVisible} onTransition={(order) => setBoard((current) => current.kind === 'ready' ? { ...current, rows: current.rows.map((row) => row.id === order.id ? { ...row, status: order.status } : row) } : current)} />
+              </section>
+            )}
           </div>
         </>
       )}
