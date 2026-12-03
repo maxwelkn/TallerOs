@@ -48,6 +48,7 @@ public sealed class WeatherApiWeatherTests
     [InlineData(null, "Santo Domingo")]
     [InlineData("", "Santo Domingo")]
     [InlineData("   ", "Santo Domingo")]
+    [InlineData("replace-with-your-key", "Santo Domingo")]
     [InlineData(Canary, null)]
     [InlineData(Canary, "")]
     public async Task MissingConfiguration_IsRejectedWithoutRequest(string? key, string? location)

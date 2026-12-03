@@ -15,17 +15,17 @@ public sealed class WeatherApiWeather(HttpClient client, WeatherApiSettings sett
     public async Task<WeatherObservation> GetCurrent(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(settings.ApiKey))
-            throw new WeatherUnavailableException("Configura WEATHER_API_KEY con una clave válida para consultar el clima.");
+        if (string.IsNullOrWhiteSpace(settings.ApiKey) || settings.ApiKey == "replace-with-your-key")
+            throw new WeatherUnavailableException("La consulta del clima está pendiente de configuración. Pide al administrador que la habilite.");
         if (string.IsNullOrWhiteSpace(settings.Location))
-            throw new WeatherUnavailableException("Configura WORKSHOP_LOCATION para consultar el clima del taller.");
+            throw new WeatherUnavailableException("Falta configurar la ubicación del taller. Pide al administrador que la revise.");
 
         try
         {
             var path = $"current.json?key={Uri.EscapeDataString(settings.ApiKey)}&q={Uri.EscapeDataString(settings.Location)}&aqi=no";
             using var response = await client.GetAsync(path, cancellationToken);
             if (response.StatusCode == HttpStatusCode.Unauthorized)
-                throw new WeatherUnavailableException("El proveedor rechazó la clave de clima. Revisa WEATHER_API_KEY.");
+                throw new WeatherUnavailableException("El proveedor de clima rechazó la configuración del taller. Pide al administrador que revise la clave.");
             if (response.StatusCode == HttpStatusCode.Forbidden || (int)response.StatusCode == 429)
                 throw new WeatherUnavailableException("El proveedor no permite consultar el clima. Revisa la clave, el plan o su cuota.");
             if (!response.IsSuccessStatusCode)

@@ -4,13 +4,15 @@ param(
     [ValidateRange(1, 65535)][int]$ApiPort = 5000,
     [ValidateRange(1, 65535)][int]$WebPort = 5173,
     [string]$DataDirectory = 'data/gmail',
-    [switch]$CreateAdministrator
+    [switch]$CreateAdministrator,
+    [switch]$ConfigureWeather
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $jobs = @()
 $installationLock = $null
+$previousWeatherKey = $env:WEATHER_API_KEY
 
 function Read-Secret([string]$Prompt) {
     $secret = Read-Host $Prompt -AsSecureString
@@ -72,6 +74,9 @@ try {
     if ($gmail -notmatch '^[^@\s]+@gmail\.com$') { throw 'Escribe una dirección personal de Gmail.' }
     $appPassword = (Read-Secret 'Contraseña de aplicación de Google') -replace '\s', ''
     if ($appPassword.Length -ne 16) { throw 'La contraseña de aplicación tiene 16 caracteres.' }
+    if ($ConfigureWeather) {
+        $env:WEATHER_API_KEY = (Read-Secret 'Clave de WeatherAPI (opcional)').Trim()
+    }
 
     if (!(Test-Path -LiteralPath $env:DB_PATH) -or $CreateAdministrator) {
         $env:ADMIN_EMAIL = (Read-Host 'Correo del Administrador inicial').Trim()
@@ -87,6 +92,7 @@ try {
 
     $api = Start-TallerOsJob -Name API -Executable dotnet -Arguments @($assembly)
     $jobs += $api
+    Remove-Item Env:WEATHER_API_KEY -ErrorAction SilentlyContinue
     $deadline = [DateTime]::UtcNow.AddSeconds(45)
     $health = $null
     do {
@@ -130,6 +136,8 @@ try {
 finally {
     $appPassword = $null
     Remove-Item Env:SMTP_PASSWORD, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    if ($null -eq $previousWeatherKey) { Remove-Item Env:WEATHER_API_KEY -ErrorAction SilentlyContinue }
+    else { $env:WEATHER_API_KEY = $previousWeatherKey }
     if ($jobs) {
         Stop-Job -Job $jobs -ErrorAction SilentlyContinue
         Remove-Job -Job $jobs -Force

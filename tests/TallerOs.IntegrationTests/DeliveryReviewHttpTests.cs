@@ -47,7 +47,7 @@ public sealed class DeliveryReviewHttpTests(WorkshopHttpFixture api) : IClassFix
         Assert.Equal(state, (await detail.Content.ReadFromJsonAsync<WorkOrderDetailsView>())!.Status);
         using var health = await api.Send("GET", "/health");
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
-        if (state == "InRepair") Assert.Contains("WEATHER_API_KEY", await response.Content.ReadAsStringAsync());
+        if (state == "InRepair") Assert.Contains("pendiente de configuración", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
