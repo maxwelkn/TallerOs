@@ -4,7 +4,7 @@ Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y con
 
 ## Arranque local
 
-Selecciona la etiqueta `proyecto-final`. Necesitas Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
+Selecciona la rama de revisión `feature/pulido-ux-ui`. Necesitas Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
 
 ```powershell
 Copy-Item .env.example .env
