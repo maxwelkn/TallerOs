@@ -4,7 +4,7 @@ Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y con
 
 ## Arranque local
 
-Para obtener el código de esta entrega, clona o selecciona la rama **feature/frontend-entrega-final**. Requisitos. Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
+Selecciona la etiqueta `proyecto-final`. Necesitas Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
 
 ```powershell
 Copy-Item .env.example .env
@@ -23,7 +23,17 @@ Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `fro
 2. Abre **Consultar orden**. Vuelve a la mesa y busca la placa para comprobar que aparece como **Recibida**.
 3. Abre la orden, registra un diagnóstico y márcala como diagnosticada. Confirma la autorización del cliente, inicia la reparación y confirma la entrega con ambas casillas. La orden se puede volver a localizar desde el filtro **Entregadas**.
 4. Con un Estándar sin lectura, comprueba el aviso y **Solicitar acceso**. El Administrador puede resolver la solicitud en **Administración → Solicitudes**. El usuario puede volver a consultar con **Comprobar acceso**. Si recibe un vehículo antes de tener permiso, la confirmación de recepción funciona de todas formas.
-5. Reduce el ancho a 390 px. Comprueba la lista, el detalle y **Volver a las órdenes**. Usa Tab para recorrer los controles. Comprueba **Cerrar sesión**.
+5. Comprueba **Cerrar sesión**.
+
+## Menú y expedientes plegables
+
+| Prueba | Resultado esperado |
+| --- | --- |
+| En escritorio, oculta **Menú**, entra a **Mi cuenta** desde la barra superior y abre el menú de nuevo. | El contenido recupera el ancho de la barra lateral y la elección se conserva entre pantallas. |
+| Busca una placa, aplica un filtro y selecciona su orden. Escribe un diagnóstico, pulsa **Ocultar expediente** y luego **Mostrar expediente**. | La lista recupera el ancho al ocultar el panel. La búsqueda y el filtro se mantienen. Al abrir el expediente aparecen la misma orden y el texto sin guardar. |
+| Con un diagnóstico sin guardar, selecciona otra orden y cancela la confirmación de descarte. | Se mantiene la orden original con el borrador y la visibilidad que tenía. |
+| A 390 px, abre **Menú**, recorre sus controles con Tab y pulsa Escape. Abre una orden y luego pulsa **Ocultar expediente**. Repite la apertura y el cierre del expediente a 768 px. | El menú móvil se cierra y devuelve el foco a su botón. El expediente ocupa el ancho útil y permite volver a la lista. |
+| Como Administrador, abre el detalle de un usuario y de una solicitud. En la solicitud, escribe un motivo sin enviar y pliega el detalle. | La lista recupera el espacio y al mostrar la solicitud se recupera el motivo. |
 
 ## Acceso y administración
 

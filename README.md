@@ -2,7 +2,7 @@
 
 Sistema de gestión para un solo taller de automóviles y motocicletas. Incluye Control de acceso, Gestión de permisos, Documentos, Notificaciones, Reportes, Auditoría y el dominio y casos de uso del taller con pruebas unitarias y de persistencia. Las operaciones HTTP del taller incluyen clientes, vehículos, órdenes, diagnósticos y avance de reparación con autorización en servidor. La API usa C# y ASP.NET Core 10, Entity Framework Core y SQLite. La Mesa de trabajo web de esta entrega está implementada en React y TypeScript.
 
-**Versión para evaluación.** La rama [feature/frontend-entrega-final](https://github.com/maxwelkn/TallerOs/tree/feature/frontend-entrega-final) reúne la API y el frontend de esta entrega. Para ejecutar la interfaz y seguir el recorrido recomendado, consulta [Arranque local y guía de evaluación](frontend/README.md).
+**Versión para evaluación.** La etiqueta [proyecto-final](https://github.com/maxwelkn/TallerOs/tree/proyecto-final) reúne la API y el frontend de esta entrega. Para ejecutar la interfaz y seguir el recorrido recomendado, consulta la [guía de evaluación](frontend/README.md).
 
 ## Interfaz web del taller
 
