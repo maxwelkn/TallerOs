@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Bell, CarFront, ChartNoAxesColumn, ClipboardList, Files, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router'
-import { AccountPage, roleLabels } from '../features/access/AccountPage'
-import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
+import { AccountPage } from '../features/access/AccountPage'
+import { isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
 import { AdminRequests, AdminUsers } from '../features/administration/Administration'
 import { MailPage } from '../features/administration/MailPage'
 import { AuditPage } from '../features/audit/AuditPage'
@@ -13,6 +13,8 @@ import { MyRequests } from '../features/permissions/Permissions'
 import { Reception } from '../features/workshop/Reception'
 import { Workbench } from '../features/workshop/Workbench'
 import { createApi, errorMessage, type Account } from '../shared/api'
+
+import { AppShell } from './AppShell'
 
 type Session = { token: string; account: Account }
 
@@ -88,8 +90,6 @@ export function App() {
   const account = session.account
   const isAdmin = account.role === 'Administrator'
   const inAdministration = path.startsWith('/administracion')
-  const inAccount = path.startsWith('/cuenta')
-  const inWorkshop = path === '/taller' || Boolean(orderId)
 
   function page() {
     if (path === '/recepcion') return <Reception api={api} />
@@ -108,31 +108,10 @@ export function App() {
   }
 
   return (
-    <>
-      <a className="skip-link" href="#main">Ir al contenido</a>
-      <header className="app-header">
-        <div className="app-header-inner">
-          <Link className="brand" to="/taller" aria-label="TallerOS, mesa de trabajo"><Brand /></Link>
-          <nav className="app-nav" aria-label="Navegación principal">
-            <Link to="/taller" aria-label="Mesa de trabajo" aria-current={inWorkshop ? 'page' : undefined}><ClipboardList size={19} aria-hidden /> <span>Mesa de trabajo</span></Link>
-            <Link to="/recepcion" aria-label="Recepción" aria-current={path === '/recepcion' ? 'page' : undefined}><CarFront size={19} aria-hidden /> <span>Recepción</span></Link>
-            <Link to="/documentos" aria-label="Documentos" aria-current={path === '/documentos' ? 'page' : undefined}><Files size={19} aria-hidden /> <span>Documentos</span></Link>
-            <Link to="/reportes" aria-label="Reportes" aria-current={path === '/reportes' ? 'page' : undefined}><ChartNoAxesColumn size={19} aria-hidden /> <span>Reportes</span></Link>
-            <Link to="/avisos" aria-label="Notificaciones" aria-current={path === '/avisos' ? 'page' : undefined}><Bell size={19} aria-hidden /> <span>Notificaciones</span></Link>
-            {isAdmin && <Link to="/administracion/usuarios" aria-label="Administración" aria-current={inAdministration ? 'page' : undefined}><ShieldCheck size={19} aria-hidden /> <span>Administración</span></Link>}
-          </nav>
-          <div className="account">
-            <div className="account-name"><strong>{account.name}</strong><span>{roleLabels[account.role]}</span></div>
-            <Link to="/cuenta" className="account-link" aria-label="Mi cuenta" aria-current={inAccount ? 'page' : undefined}>
-              <UserRound size={19} aria-hidden />
-            </Link>
-            <button className="icon-button sign-out" type="button" onClick={signOut} disabled={loggingOut} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={19} aria-hidden /></button>
-          </div>
-        </div>
-      </header>
+    <AppShell account={account} path={path} inWorkshop={path === '/taller' || Boolean(orderId)} loggingOut={loggingOut} onSignOut={signOut}>
       {logoutError && <p className="notice notice-error logout-notice" role="alert">{logoutError}</p>}
       {page()}
-    </>
+    </AppShell>
   )
 }
 
