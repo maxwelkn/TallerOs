@@ -1,0 +1,16 @@
+.reception-workspace { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr); gap: 20px; align-items: start; max-width: 1030px; }
+.reception-workspace .reception-card { max-width: none; border-top: 1px solid var(--line); }
+.reception-card-heading { align-items: start; }
+.reception-card-heading .empty-icon { flex: 0 0 45px; }
+.reception-card-heading p, .reception-summary p { color: var(--muted); }
+.reception-summary { min-width: 0; display: grid; gap: 14px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.reception-summary h2 { font-size: 1.5rem; }
+.reception-summary-vehicle, .reception-summary-reason { display: grid; gap: 6px; }
+.reception-summary-vehicle .plate { margin-bottom: 3px; }
+.reception-summary-vehicle > span:not(.plate), .reception-summary-owner { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.reception-summary-reason { padding-top: 12px; border-top: 1px solid var(--line); }
+.reception-summary-reason strong { color: var(--ink); }
+.reception-success > div > p { margin-top: 4px; }
+@container app-main (max-width: 760px) {
+  .reception-workspace { grid-template-columns: minmax(0, 1fr); }
+}
