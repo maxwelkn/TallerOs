@@ -161,7 +161,7 @@ export function Reception({ api }: { api: Api }) {
                         </select>
                       </label>
                       <label className="field-label">Placa<input name="licensePlate" required disabled={busy} /></label>
-                      <label className="field-label">Descripción del vehículo<input name="description" placeholder="Ej. Hyundai Tucson gris" required disabled={busy} /></label>
+                      <label className="field-label">Descripción del vehículo<input name="description" placeholder="Ej. Hyundai Tucson 2022 Azul" required disabled={busy} /></label>
                       <label className="field-label">Tipo de vehículo
                         <select name="type" disabled={busy}>{Object.entries(vehicleTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
                       </label>
