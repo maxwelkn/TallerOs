@@ -4,16 +4,13 @@ Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y con
 
 ## Arranque local
 
-Selecciona la rama de revisión `feature/pulido-ux-ui`. Necesitas Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
+Selecciona la rama de revisión `feature/pulido-ux-ui`. Prepara tu cuenta remitente y tu contraseña de aplicación siguiendo los [requisitos de Gmail](../README.md#arranque-con-gmail-y-activación-de-cuentas). Desde la raíz del repositorio:
 
 ```powershell
-Copy-Item .env.example .env
-docker compose up --build -d --wait
-npm --prefix frontend ci
-npm --prefix frontend run dev
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
 ```
 
-Abre [TallerOS](http://127.0.0.1:5173) e inicia sesión con el Administrador ficticio definido en `.env.example`. La API se consulta mediante el proxy local de Vite en `http://127.0.0.1:5000`. Si la API de evaluación está en otro puerto, define `$env:TALLEROS_API_URL` con su origen antes de iniciar Vite. Si ya tienes una instalación, usa su configuración de desarrollo y sus cuentas autorizadas.
+Abre [TallerOS](http://127.0.0.1:5173) e inicia sesión con el Administrador que elegiste en el primer arranque. La terminal mantiene activa la cola SMTP durante la sesión. Las cuentas de TallerOS usan su propia contraseña.
 
 Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `frontend/dist`. Para comprobar esa compilación localmente usa `npm --prefix frontend run preview` y abre la URL que indique Vite.
 
@@ -37,9 +34,9 @@ Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `fro
 
 ## Acceso y administración
 
-1. En **Crear cuenta**, registra una cuenta ficticia. Desde otra terminal ejecuta `docker compose run --rm --no-deps app send-mail` y consulta el mensaje por el [buzón de demostración](../README.md#correo-local-y-activación). Abre el enlace original del correo o pégalo en **Activar cuenta**. Si solicitas otro enlace, procesa la cola de nuevo.
+1. En **Crear cuenta**, usa una dirección que controles. Abre **Activa tu cuenta de TallerOS** en tu correo desde la computadora donde ejecutas TallerOS. Puedes seguir el enlace o pegarlo en **Activar cuenta**. Usa **Reenviar activación** si el enlace venció.
 2. Entra como Estándar. En la Mesa de trabajo o en **Mi cuenta → Mis solicitudes**, solicita acceso a órdenes. En otra ventana o perfil, entra como Administrador, abre **Administración → Solicitudes**, elige la cuenta y aprueba o rechaza con motivo. El Estándar puede consultar el resultado y volver a la mesa.
-3. En **Administración → Usuarios**, selecciona una cuenta para revisar su rol y estado. Confirma los cambios de rol, habilitación o restablecimiento. En caso de restablecimiento forzado, procesa la cola y usa el código en **Olvidé mi contraseña → Ya tengo un código**.
+3. En **Administración → Usuarios**, selecciona una cuenta para revisar su rol y estado. Confirma los cambios de rol, habilitación o restablecimiento. En caso de restablecimiento forzado, recibe el código en el correo de esa cuenta y úsalo en **Olvidé mi contraseña → Ya tengo un código**.
 4. Desde **Mi cuenta**, cambia la contraseña y verifica que la interfaz pide iniciar sesión nuevamente.
 
 ## Documentos y auditoría
@@ -54,10 +51,8 @@ Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `fro
 1. En **Notificaciones**, abre la bandeja, marca un aviso como leído y prueba **Activar correo** o **Desactivar correo**. La pantalla confirma el cambio. Los avisos internos siguen disponibles y el servidor aplica la preferencia a eventos futuros.
 2. En **Reportes**, consulta solicitudes y tiempos de entrega con un rango de días UTC. Prueba un rango con datos y otro sin resultados. El Administrador ve el total del taller y el Estándar ve el alcance de su cuenta.
 3. Abre una orden **En reparación** y pulsa **Consultar clima**. Si no hay clave válida de WeatherAPI, la interfaz muestra el error controlado y mantiene disponible el flujo de la orden. La clave se configura únicamente en el entorno del backend.
-4. En **Administración → Correo**, revisa los mensajes y sus intentos en **Cola de envío**. Después de ejecutar `docker compose run --rm --no-deps app send-mail`, usa **Buzón de demostración** para listar y abrir el texto de un mensaje en Mailpit. El buzón funciona con `DEMO_MODE=true`.
+4. En **Administración → Correo**, revisa la cola y sus intentos. El estado **Enviado** confirma la aceptación del mensaje por Gmail. El destinatario abre el mensaje en su propio buzón.
 
 ## Alcance de la entrega
 
-La interfaz utiliza las 39 operaciones de producto y las dos del buzón de demostración. El endpoint de salud, la puesta en marcha de Compose y los comandos administrativos del servidor se mantienen como herramientas operativas.
-
-La sesión se mantiene en memoria y se pierde al recargar. `send-mail` procesa los correos encolados. Los datos de ejemplo de Compose son para un entorno local aislado.
+La interfaz utiliza las 39 operaciones de producto. El endpoint de salud y los comandos administrativos del servidor son herramientas operativas. La sesión se mantiene en memoria y se pierde al recargar.

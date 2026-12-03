@@ -6,9 +6,29 @@ Sistema de gestión para un solo taller de automóviles y motocicletas. Incluye 
 
 ## Interfaz web del taller
 
-La interfaz web incluye la Mesa de trabajo, Recepción, Documentos, Reportes, Notificaciones, cuenta de usuario y las vistas de Administración para usuarios, permisos, auditoría y correo. Consulta la [guía del frontend](frontend/README.md) para arrancar la interfaz y recorrer la demo.
+La interfaz web incluye la Mesa de trabajo, Recepción, Documentos, Reportes, Notificaciones, cuenta de usuario y las vistas de Administración para usuarios, permisos, auditoría y correo. Consulta la [guía del frontend](frontend/README.md) para recorrer la aplicación.
 
-## Contenedor
+## Arranque con Gmail y activación de cuentas
+
+En Windows necesitas **PowerShell 7**, el **SDK de .NET 10**, **Node.js 22.12 o posterior** compatible con Vite y conexión a Internet. La cuenta remitente debe ser un Gmail con la verificación en dos pasos activada y acceso a las contraseñas de aplicación. [Requisitos de Google](https://support.google.com/accounts/answer/185833?hl=es)
+
+1. En [Contraseñas de aplicación de Google](https://myaccount.google.com/apppasswords), crea una con el nombre **TallerOS SMTP**. Conserva la contraseña de 16 caracteres que muestra Google.
+2. Desde la raíz de TallerOS, ejecuta este comando:
+
+   ```powershell
+   pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
+   ```
+
+3. Escribe tu Gmail remitente y pega la contraseña de aplicación cuando aparezca el campo oculto. En el primer arranque también eliges el correo y la contraseña del Administrador de TallerOS. Si quieres registrar una cuenta con tu Gmail remitente, usa otro correo para el Administrador.
+4. Abre [TallerOS](http://127.0.0.1:5173), elige **Crear cuenta** y escribe la dirección que recibirá la activación. El procesador revisa la cola cada 20 segundos. Abre **Activa tu cuenta de TallerOS** en tu buzón y sigue el enlace desde la computadora donde ejecutas la aplicación. Ya puedes iniciar sesión.
+
+La ventana de PowerShell mantiene activos la API, el frontend y el procesador de correo. Usa **Ctrl+C** para detenerlos. El script conserva la base y los documentos en `data/gmail` y pide la contraseña de aplicación en cada arranque. Gmail se conecta mediante SMTP autenticado y STARTTLS en el puerto 587. [Configuración SMTP de Google](https://support.google.com/mail/answer/7104828?hl=es)
+
+Si el mensaje tarda, revisa **Spam** y consulta **Administración → Correo → Cola de envío**. **Enviado** significa que Gmail aceptó el mensaje. Si se agotaron los intentos, corrige la configuración y usa **Activar cuenta → Reenviar activación** para generar un nuevo enlace. Las recuperaciones de contraseña y los reenvíos también pasan por esta cola.
+
+Los enlaces del arranque local apuntan a esta computadora. Para activarlos desde otros equipos, despliega la API con una URL HTTPS accesible y configura `APP_BASE_URL` con esa dirección. Si los puertos locales están ocupados, agrega `-ApiPort 5020 -WebPort 5180` al comando de arranque.
+
+## Contenedor para pruebas de integración
 
 Requiere Docker Desktop con contenedores Linux y Compose. Desde la raíz de un clon, copia el ejemplo y arranca; no necesitas instalar .NET ni preparar bases manualmente:
 
@@ -132,6 +152,8 @@ Esta es una vista de despliegue y almacenamiento, separada del diagrama funciona
 No coloques valores reales en archivos versionados ni en commits. En la ejecución local con .NET, las variables se toman del entorno: la aplicación no carga automáticamente `.env`; Compose sí utiliza ese archivo para su configuración. Para un proveedor SMTP real conserva TLS y autenticación. La demostración de Compose usa exclusivamente la captura local descrita arriba.
 
 ### Envío de los correos pendientes
+
+El [arranque con Gmail](#arranque-con-gmail-y-activación-de-cuentas) ejecuta `send-mail --watch` de forma continua. Los pasos siguientes sirven para lanzar manualmente un solo lote cuando ejecutas la API por tu cuenta.
 
 En la **segunda terminal**, define `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_FROM` como variables de entorno con los datos de tu proveedor. Para Gmail personal con verificación en dos pasos y una [contraseña de aplicación](https://support.google.com/accounts/answer/185833), usa estos comandos de PowerShell. La dirección remitente debe ser la de esa misma cuenta:
 
