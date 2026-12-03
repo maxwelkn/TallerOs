@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Bell, CarFront, ClipboardList, Files, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { Bell, CarFront, ChartNoAxesColumn, ClipboardList, Files, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router'
 import { AccountPage, roleLabels } from '../features/access/AccountPage'
 import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
@@ -7,6 +7,7 @@ import { AdminRequests, AdminUsers } from '../features/administration/Administra
 import { AuditPage } from '../features/audit/AuditPage'
 import { DocumentsPage } from '../features/documents/DocumentsPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { ReportsPage } from '../features/reports/ReportsPage'
 import { MyRequests } from '../features/permissions/Permissions'
 import { Reception } from '../features/workshop/Reception'
 import { Workbench } from '../features/workshop/Workbench'
@@ -15,7 +16,7 @@ import { createApi, errorMessage, type Account } from '../shared/api'
 type Session = { token: string; account: Account }
 
 const publicApi = createApi()
-const privatePaths = new Set(['/taller', '/recepcion', '/documentos', '/avisos', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes', '/administracion/auditoria'])
+const privatePaths = new Set(['/taller', '/recepcion', '/documentos', '/avisos', '/reportes', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes', '/administracion/auditoria'])
 
 function canReturnTo(path: unknown): path is string {
   if (typeof path !== 'string') return false
@@ -93,6 +94,7 @@ export function App() {
     if (path === '/recepcion') return <Reception api={api} />
     if (path === '/documentos') return <DocumentsPage api={api} account={account} />
     if (path === '/avisos') return <NotificationsPage api={api} />
+    if (path === '/reportes') return <ReportsPage api={api} account={account} />
     if (path === '/cuenta') return <AccountPage account={account} api={api} onPasswordChanged={endSession} />
     if (path === '/cuenta/solicitudes') return isAdmin ? <Navigate to="/cuenta" replace /> : <MyRequests api={api} />
     if (inAdministration && !isAdmin) return <Forbidden />
@@ -113,6 +115,7 @@ export function App() {
             <Link to="/taller" aria-label="Mesa de trabajo" aria-current={inWorkshop ? 'page' : undefined}><ClipboardList size={19} aria-hidden /> <span>Mesa de trabajo</span></Link>
             <Link to="/recepcion" aria-label="Recepción" aria-current={path === '/recepcion' ? 'page' : undefined}><CarFront size={19} aria-hidden /> <span>Recepción</span></Link>
             <Link to="/documentos" aria-label="Documentos" aria-current={path === '/documentos' ? 'page' : undefined}><Files size={19} aria-hidden /> <span>Documentos</span></Link>
+            <Link to="/reportes" aria-label="Reportes" aria-current={path === '/reportes' ? 'page' : undefined}><ChartNoAxesColumn size={19} aria-hidden /> <span>Reportes</span></Link>
             <Link to="/avisos" aria-label="Notificaciones" aria-current={path === '/avisos' ? 'page' : undefined}><Bell size={19} aria-hidden /> <span>Notificaciones</span></Link>
             {isAdmin && <Link to="/administracion/usuarios" aria-label="Administración" aria-current={inAdministration ? 'page' : undefined}><ShieldCheck size={19} aria-hidden /> <span>Administración</span></Link>}
           </nav>

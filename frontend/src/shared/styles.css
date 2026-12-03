@@ -334,6 +334,12 @@ svg { flex: 0 0 auto; }
 .feature-entry p { white-space: pre-wrap; margin-top: 3px; }
 .feature-entry time, .feature-status { color: var(--muted); font-size: .9rem; }
 .feature-status { display: grid; justify-items: start; gap: 5px; }
+.report-range { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.report-range .field-label { min-width: 0; }
+.report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.report-table th, .report-table td { border-bottom: 1px solid var(--line); padding: 9px 6px; text-align: left; overflow-wrap: anywhere; }
+.report-table th:last-child, .report-table td:last-child { text-align: right; }
 @media (max-width: 1150px) {
   .app-nav a span { display: none; }
   .app-nav a { min-width: 44px; justify-content: center; }
@@ -343,4 +349,5 @@ svg { flex: 0 0 auto; }
   .app-header-inner .account { grid-column: 2; grid-row: 1; }
   .app-header-inner .app-nav { grid-column: 1 / -1; min-height: 44px; }
   .app-header-inner .app-nav a { flex: 1; min-width: 36px; padding-inline: 4px; }
+  .report-grid { grid-template-columns: 1fr; }
 }
