@@ -22,11 +22,12 @@ public sealed class WorkOrderService(IWorkOrderStore store, IVehicleStore vehicl
             return Outcome<WorkOrderDetailsView>.Fail(Failure.Invalid, error.Message);
         }
 
-        if (!await vehicles.Exists(vehicleId, cancellationToken))
+        var customerName = await vehicles.FindCustomerName(vehicleId, cancellationToken);
+        if (customerName is null)
             return Outcome<WorkOrderDetailsView>.Fail(Failure.NotFound, "Vehículo no encontrado.");
         store.Add(order);
         await notifications.StageForAdministrators($"order-received:{order.Id}", "Orden recibida",
-            $"El taller recibió la orden {order.Id}.", cancellationToken);
+            $"El taller recibió la orden de {customerName}.", cancellationToken);
         if (!await store.Save(cancellationToken)) return Conflict();
         return new(WorkOrderDetailsView.From(order));
     }

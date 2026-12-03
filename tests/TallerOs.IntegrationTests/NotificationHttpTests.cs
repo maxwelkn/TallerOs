@@ -37,14 +37,22 @@ public sealed class NotificationHttpTests(WorkshopHttpFixture api) : IClassFixtu
         Assert.Contains("aprobada", Assert.Single(await List("standard2")).Message);
         await Expect("PUT", "/api/notifications/preferences/email", "administrator2", HttpStatusCode.OK, """{"enabled":false}""");
 
-        var order = await Receive();
-        Assert.Contains(await List("administrator"), item => item.Message.Contains(order));
-        Assert.Contains(await List("administrator2"), item => item.Message.Contains(order));
+        await Receive("Ana Pérez");
+        await Receive("Tomás Reyes");
+        string[] orderMessages = ["El taller recibió la orden de Ana Pérez.", "El taller recibió la orden de Tomás Reyes."];
+        var firstAdminNotices = await List("administrator");
+        var secondAdminNotices = await List("administrator2");
+        foreach (var message in orderMessages)
+        {
+            Assert.Contains(firstAdminNotices, item => item.Message == message);
+            Assert.Contains(secondAdminNotices, item => item.Message == message);
+        }
 
         await using var db = OpenDatabase();
         var mail = await db.EmailOutbox.AsNoTracking().ToListAsync();
-        Assert.Contains(mail, item => item.Recipient == "administrator@example.test" && item.Body.Contains(order));
-        Assert.DoesNotContain(mail, item => item.Recipient == "administrator2@example.test" && item.Body.Contains(order));
+        Assert.All(orderMessages, message =>
+            Assert.Contains(mail, item => item.Recipient == "administrator@example.test" && item.Body == message));
+        Assert.DoesNotContain(mail, item => item.Recipient == "administrator2@example.test" && orderMessages.Contains(item.Body));
         Assert.Contains(mail, item => item.Recipient == "administrator2@example.test" && item.Body.Contains(rejected));
         Assert.DoesNotContain(mail, item => item.Recipient == "disabled@example.test");
     }
@@ -79,20 +87,20 @@ public sealed class NotificationHttpTests(WorkshopHttpFixture api) : IClassFixtu
         (await Read("POST", "/api/permissions/requests", actor, """{"permission":"WorkOrders.Read"}"""))
         .GetProperty("id").GetString()!;
 
-    private async Task<string> CreateVehicle()
+    private async Task<string> CreateVehicle(string name = "Cliente ficticio")
     {
-        var customer = await Read("POST", "/api/workshop/customers", "standard", """{"name":"Cliente ficticio","phone":"8090000000"}""");
+        var customer = await Read("POST", "/api/workshop/customers", "standard",
+            JsonSerializer.Serialize(new { name, phone = "8090000000" }));
         var payload = new { customerId = customer.GetProperty("id").GetString(), licensePlate = Guid.NewGuid().ToString("N"),
             description = "Vehículo ficticio" };
         return (await Read("POST", "/api/workshop/vehicles", "standard", JsonSerializer.Serialize(payload)))
             .GetProperty("id").GetString()!;
     }
 
-    private async Task<string> Receive()
+    private async Task Receive(string customerName)
     {
-        var payload = new { vehicleId = await CreateVehicle(), reason = "Recepción ficticia" };
-        return (await Read("POST", "/api/workshop/orders", "standard", JsonSerializer.Serialize(payload)))
-            .GetProperty("id").GetString()!;
+        var payload = new { vehicleId = await CreateVehicle(customerName), reason = "Recepción ficticia" };
+        await Expect("POST", "/api/workshop/orders", "standard", HttpStatusCode.Created, JsonSerializer.Serialize(payload));
     }
 
     private async Task<NotificationView[]> List(string actor)

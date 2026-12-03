@@ -11,7 +11,7 @@ public sealed record VehicleView(Guid Id, Guid CustomerId, string LicensePlate, 
 
 public interface IVehicleStore
 {
-    Task<bool> Exists(Guid id, CancellationToken cancellationToken);
+    Task<string?> FindCustomerName(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<Vehicle>> List(CancellationToken cancellationToken);
     void Add(Vehicle vehicle);
     Task<bool> Save(CancellationToken cancellationToken);

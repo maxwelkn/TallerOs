@@ -455,10 +455,11 @@ public sealed class WorkshopServiceTests
             ReadCount++;
             return Task.FromResult(Customers.Any(x => x.Id == id));
         }
-        Task<bool> IVehicleStore.Exists(Guid id, CancellationToken cancellationToken)
+        Task<string?> IVehicleStore.FindCustomerName(Guid id, CancellationToken cancellationToken)
         {
             ReadCount++;
-            return Task.FromResult(Vehicles.Any(x => x.Id == id));
+            var vehicle = Vehicles.FirstOrDefault(x => x.Id == id);
+            return Task.FromResult(Customers.FirstOrDefault(customer => customer.Id == vehicle?.CustomerId)?.Name);
         }
         Task<IReadOnlyList<Customer>> ICustomerStore.List(CancellationToken cancellationToken)
         {
