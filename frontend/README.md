@@ -7,7 +7,7 @@ Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y con
 Selecciona la rama de revisión `feature/pulido-ux-ui`. Prepara tu cuenta remitente y tu contraseña de aplicación siguiendo los [requisitos de Gmail](../README.md#arranque-con-gmail-y-activación-de-cuentas). Desde la raíz del repositorio:
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
 ```
 
 Abre [TallerOS](http://127.0.0.1:5173) e inicia sesión con el Administrador que elegiste en el primer arranque. La terminal mantiene activa la cola SMTP durante la sesión. Las cuentas de TallerOS usan su propia contraseña.
@@ -21,6 +21,13 @@ Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `fro
 3. Abre la orden, registra un diagnóstico y márcala como diagnosticada. Confirma la autorización del cliente, inicia la reparación y confirma la entrega con ambas casillas. La orden se puede volver a localizar desde el filtro **Entregadas**.
 4. Con un Estándar sin lectura, comprueba el aviso y **Solicitar acceso**. El Administrador puede resolver la solicitud en **Administración → Solicitudes**. El usuario puede volver a consultar con **Comprobar acceso**. Si recibe un vehículo antes de tener permiso, la confirmación de recepción funciona de todas formas.
 5. Comprueba **Cerrar sesión**.
+
+## Comprobaciones para el clon limpio
+
+1. Verifica que la pantalla de acceso diga **Instancia Gmail**. Registra una cuenta, abre el enlace desde el correo real y comprueba que el Administrador y el Estándar usan la misma dirección web al probar permisos.
+2. En **Recepción**, prueba una orden con vehículo guardado y otra con cliente y vehículo nuevos. Comprueba la placa, el cliente y el motivo en el resumen. En **Notificaciones**, el Administrador debe ver el nombre correcto en cada aviso nuevo de recepción.
+3. En **Documentos**, comprueba la descripción y la visibilidad con ambos roles. En **Reportes**, prueba un período rápido, un período manual sin datos y un rango inválido.
+4. En una orden **En reparación**, pulsa **Consultar clima**. Con una clave válida debe aparecer la observación. Con la integración deshabilitada debe aparecer el aviso y la entrega debe seguir permitida.
 
 ## Menú y expedientes plegables
 

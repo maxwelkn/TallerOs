@@ -10,23 +10,27 @@ La interfaz web incluye la Mesa de trabajo, Recepción, Documentos, Reportes, No
 
 ## Arranque con Gmail y activación de cuentas
 
-En Windows necesitas **PowerShell 7**, el **SDK de .NET 10**, **Node.js 22.12 o posterior** compatible con Vite y conexión a Internet. La cuenta remitente debe ser un Gmail con la verificación en dos pasos activada y acceso a las contraseñas de aplicación. [Requisitos de Google](https://support.google.com/accounts/answer/185833?hl=es)
+En Windows necesitas **Windows PowerShell 5.1** (o PowerShell 7), el **SDK de .NET 10**, **Node.js 22.12 o posterior** compatible con Vite y conexión a Internet. La cuenta remitente debe ser un Gmail con la verificación en dos pasos activada y acceso a las contraseñas de aplicación. [Requisitos de Google](https://support.google.com/accounts/answer/185833?hl=es)
 
 1. En [Contraseñas de aplicación de Google](https://myaccount.google.com/apppasswords), crea una con el nombre **TallerOS SMTP**. Conserva la contraseña de 16 caracteres que muestra Google.
 2. Desde la raíz de TallerOS, ejecuta este comando:
 
    ```powershell
-   pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
    ```
 
 3. Escribe tu Gmail remitente y pega la contraseña de aplicación cuando aparezca el campo oculto. En el primer arranque también eliges el correo y la contraseña del Administrador de TallerOS. Si quieres registrar una cuenta con tu Gmail remitente, usa otro correo para el Administrador.
 4. Abre [TallerOS](http://127.0.0.1:5173), elige **Crear cuenta** y escribe la dirección que recibirá la activación. El procesador revisa la cola cada 20 segundos. Abre **Activa tu cuenta de TallerOS** en tu buzón y sigue el enlace desde la computadora donde ejecutas la aplicación. Ya puedes iniciar sesión.
 
-La ventana de PowerShell mantiene activos la API, el frontend y el procesador de correo. Usa **Ctrl+C** para detenerlos. El script conserva la base y los documentos en `data/gmail` y pide la contraseña de aplicación en cada arranque. Gmail se conecta mediante SMTP autenticado y STARTTLS en el puerto 587. [Configuración SMTP de Google](https://support.google.com/mail/answer/7104828?hl=es)
+Puedes ejecutar ese comando desde Windows PowerShell 5.1, aunque `pwsh` no aparezca en tu equipo. La ventana de PowerShell mantiene activos la API, el frontend y el procesador de correo. Usa **Ctrl+C** para detenerlos. El script conserva la base y los documentos en `data/gmail` y pide la contraseña de aplicación en cada arranque. En la pantalla de acceso y en la barra de la aplicación verás **Instancia Gmail**. Gmail se conecta mediante SMTP autenticado y STARTTLS en el puerto 587. [Configuración SMTP de Google](https://support.google.com/mail/answer/7104828?hl=es)
 
 Si el mensaje tarda, revisa **Spam** y consulta **Administración → Correo → Cola de envío**. **Enviado** significa que Gmail aceptó el mensaje. Si se agotaron los intentos, corrige la configuración y usa **Activar cuenta → Reenviar activación** para generar un nuevo enlace. Las recuperaciones de contraseña y los reenvíos también pasan por esta cola.
 
 Los enlaces del arranque local apuntan a esta computadora. Para activarlos desde otros equipos, despliega la API con una URL HTTPS accesible y configura `APP_BASE_URL` con esa dirección. Si los puertos locales están ocupados, agrega `-ApiPort 5020 -WebPort 5180` al comando de arranque.
+
+### Habilitar la consulta de clima
+
+El clima es opcional. Obtén una clave de WeatherAPI y agrega `-ConfigureWeather` al comando de arranque para pegarla en un campo oculto. También puedes usar `WEATHER_API_KEY` en el entorno de la API cuando la ejecutas por tu cuenta. En una orden **En reparación**, abre el expediente y elige **Consultar clima**. Si falta la configuración o el proveedor la rechaza, la orden y el flujo de entrega siguen disponibles. [Documentación de WeatherAPI](https://www.weatherapi.com/docs/)
 
 ## Contenedor
 
