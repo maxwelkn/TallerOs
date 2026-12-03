@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { roleLabels } from '../features/access/AccountPage'
 import { Brand } from '../features/access/AccessPages'
 import type { Account } from '../shared/api'
+import { runtimeLabel } from '../shared/runtime'
 
 const menu = [
   { to: '/taller', label: 'Mesa de trabajo', icon: ClipboardList },
@@ -67,6 +68,7 @@ export function AppShell({ account, path, inWorkshop, loggingOut, onSignOut, chi
         <header className="app-header">
           <button className="button ghost desktop-menu-trigger" type="button" aria-expanded={expanded} aria-controls="desktop-navigation" onClick={() => setExpanded((state) => !state)}><Menu size={19} aria-hidden /> Menú</button>
           <button ref={mobileTrigger} className="button ghost mobile-menu-trigger" type="button" aria-expanded={mobileOpen} aria-controls="mobile-navigation" onClick={openMenu}><Menu size={19} aria-hidden /> Menú</button>
+          <span className="runtime-label shell-runtime">{runtimeLabel}</span>
           <div className="account">
             <div className="account-name"><strong>{account.name}</strong><span>{roleLabels[account.role]}</span></div>
             <Link to="/cuenta" className="account-link" aria-label="Mi cuenta" aria-current={path.startsWith('/cuenta') ? 'page' : undefined}><UserRound size={19} aria-hidden /></Link>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Mail, MailOpen } from 'lucide-react'
 import { ApiError, errorMessage, type Api } from '../../shared/api'
+import { gmailMode } from '../../shared/runtime'
 import { AdminLayout } from './Administration'
 
 type OutboxEntry = { id: string; recipient: string; subject: string; state: string; attempts: number; createdUtc: string; lastAttemptUtc: string | null; sentUtc: string | null; lastError: string | null }
@@ -9,7 +10,6 @@ type MailboxPage = { total: number; start: number; limit: number; messages: Mess
 type Message = MessageSummary & { text: string }
 const stateLabels: Record<string, string> = { Pending: 'Pendiente', Sent: 'Enviado', Failed: 'Fallido' }
 const date = new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
-const gmailMode = import.meta.env.VITE_TALLEROS_GMAIL === 'true'
 
 export function MailPage({ api }: { api: Api }) {
   const [tab, setTab] = useState<'outbox' | 'mailbox'>('outbox')

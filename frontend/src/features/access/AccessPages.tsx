@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CircleAlert, ClipboardList, Wrench } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { errorMessage, type Api } from '../../shared/api'
+import { gmailMode, runtimeLabel } from '../../shared/runtime'
 
 export function Brand() {
   return <><span className="brand-mark"><Wrench size={20} strokeWidth={2.3} aria-hidden /></span><span>Taller<span className="brand-suffix">OS</span></span></>
@@ -22,6 +23,7 @@ function AccessLayout({ title, description, children }: { title: string; descrip
         <section className="sign-in-content" aria-labelledby="access-title">
           <h1 id="access-title">{title}</h1>
           <p>{description}</p>
+          <p className="runtime-notice"><span className="runtime-label">{runtimeLabel}</span>{!gmailMode && 'Las cuentas de este entorno son independientes de Gmail.'}</p>
           {children}
         </section>
       </div>
