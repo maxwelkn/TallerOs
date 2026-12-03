@@ -26,7 +26,22 @@ Puedes ejecutar ese comando desde Windows PowerShell 5.1, aunque `pwsh` no apare
 
 Si el mensaje tarda, revisa **Spam** y consulta **Administración → Correo → Cola de envío**. **Enviado** significa que Gmail aceptó el mensaje. Si se agotaron los intentos, corrige la configuración y usa **Activar cuenta → Reenviar activación** para generar un nuevo enlace. Las recuperaciones de contraseña y los reenvíos también pasan por esta cola.
 
-Los enlaces del arranque local apuntan a esta computadora. Para activarlos desde otros equipos, despliega la API con una URL HTTPS accesible y configura `APP_BASE_URL` con esa dirección. Si los puertos locales están ocupados, agrega `-ApiPort 5020 -WebPort 5180` al comando de arranque.
+Los enlaces del arranque local apuntan a esta computadora. Para activarlos desde otros equipos, despliega la API con una URL HTTPS accesible y configura `APP_BASE_URL` con esa dirección.
+
+### Puertos de la web y la API
+
+| Uso | Arranque normal | Segundo clon de prueba |
+| --- | --- | --- |
+| Web para registro, sesión, Mesa y Administración | [Puerto 5173](http://127.0.0.1:5173) | [Puerto 5180](http://127.0.0.1:5180) |
+| API para enlaces de activación y comprobación de salud | [Puerto 5000](http://127.0.0.1:5000/health) | [Puerto 5020](http://127.0.0.1:5020/health) |
+
+Para usar los puertos del segundo clon, ejecuta este comando desde su carpeta:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1 -ApiPort 5020 -WebPort 5180
+```
+
+Abre siempre la dirección que la terminal muestra junto a **TallerOS Web**. Para probar permisos, entra como Administrador y Estándar en pestañas separadas con la misma dirección web. Las copias del proyecto guardan sus datos por separado.
 
 ### Habilitar la consulta de clima
 
@@ -41,7 +56,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La aplicación responde en **http://localhost:5000**, con comprobación en **http://localhost:5000/health**. La primera construcción descarga las imágenes y restaura paquetes, por lo que requiere conexión a Internet. Espera a que `app` esté saludable; puedes consultar el estado con `docker compose ps`. Para detener y retirar los contenedores, desde otra terminal en la misma carpeta:
+Compose publica la API en **http://localhost:5000**, con comprobación en **http://localhost:5000/health**. La interfaz web se inicia por separado. La primera construcción descarga las imágenes y restaura paquetes, por lo que requiere conexión a Internet. Espera a que `app` esté saludable; puedes consultar el estado con `docker compose ps`. Para detener y retirar los contenedores, desde otra terminal en la misma carpeta:
 
 ```powershell
 docker compose down

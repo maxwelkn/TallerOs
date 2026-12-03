@@ -10,7 +10,7 @@ Selecciona la rama de revisión `feature/pulido-ux-ui`. Prepara tu cuenta remite
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
 ```
 
-Abre [TallerOS](http://127.0.0.1:5173) e inicia sesión con el Administrador que elegiste en el primer arranque. La terminal mantiene activa la cola SMTP durante la sesión. Las cuentas de TallerOS usan su propia contraseña.
+Abre la dirección **TallerOS Web** que imprime la terminal e inicia sesión con el Administrador que elegiste en el primer arranque. La dirección habitual es el [puerto 5173](http://127.0.0.1:5173). Si tienes dos copias abiertas, consulta la [tabla de puertos](../README.md#puertos-de-la-web-y-la-api) y usa la misma dirección web para ambos roles. La terminal mantiene activa la cola SMTP durante la sesión. Las cuentas de TallerOS usan su propia contraseña.
 
 Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `frontend/dist`. Para comprobar esa compilación localmente usa `npm --prefix frontend run preview` y abre la URL que indique Vite.
 
