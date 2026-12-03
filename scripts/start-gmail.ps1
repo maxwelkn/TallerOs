@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 5.1
 
 param(
     [ValidateRange(1, 65535)][int]$ApiPort = 5000,
@@ -23,8 +23,9 @@ function Read-Secret([string]$Prompt) {
 }
 
 function Start-TallerOsJob([string]$Name, [string]$Executable, [string[]]$Arguments) {
-    Start-Job -Name $Name -WorkingDirectory $root -ArgumentList $Executable, $Arguments -ScriptBlock {
-        param([string]$Command, [string[]]$CommandArguments)
+    Start-Job -Name $Name -ArgumentList $root, $Executable, $Arguments -ScriptBlock {
+        param([string]$WorkingDirectory, [string]$Command, [string[]]$CommandArguments)
+        Set-Location -LiteralPath $WorkingDirectory
         & $Command @CommandArguments
         if ($LASTEXITCODE -ne 0) {
             throw "El proceso terminó con código $LASTEXITCODE."
@@ -39,7 +40,7 @@ try {
     $occupied = Get-NetTCPConnection -State Listen -LocalPort $ApiPort, $WebPort -ErrorAction SilentlyContinue
     if ($occupied) { throw "Puerto ocupado: $($occupied.LocalPort -join ', ')." }
 
-    $storage = [IO.Path]::GetFullPath($DataDirectory, $root)
+    $storage = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDirectory))
     [IO.Directory]::CreateDirectory($storage) | Out-Null
     try {
         $installationLock = [IO.File]::Open((Join-Path $storage 'start.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
@@ -129,7 +130,10 @@ try {
 finally {
     $appPassword = $null
     Remove-Item Env:SMTP_PASSWORD, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
-    if ($jobs) { Remove-Job -Job $jobs -Force }
+    if ($jobs) {
+        Stop-Job -Job $jobs -ErrorAction SilentlyContinue
+        Remove-Job -Job $jobs -Force
+    }
     if ($installationLock) { $installationLock.Dispose() }
     Pop-Location
 }
