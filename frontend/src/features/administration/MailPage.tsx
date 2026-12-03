@@ -9,6 +9,7 @@ type MailboxPage = { total: number; start: number; limit: number; messages: Mess
 type Message = MessageSummary & { text: string }
 const stateLabels: Record<string, string> = { Pending: 'Pendiente', Sent: 'Enviado', Failed: 'Fallido' }
 const date = new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
+const gmailMode = import.meta.env.VITE_TALLEROS_GMAIL === 'true'
 
 export function MailPage({ api }: { api: Api }) {
   const [tab, setTab] = useState<'outbox' | 'mailbox'>('outbox')
@@ -68,16 +69,16 @@ export function MailPage({ api }: { api: Api }) {
   }
 
   return (
-    <AdminLayout title="Correo" description="Consulta los envíos de TallerOS y el buzón de demostración." section="mail" loading={loading} onRefresh={() => { reset(); setVersion((current) => current + 1) }}>
-      <div className="management-nav" aria-label="Vistas de correo">
+    <AdminLayout title="Correo" description="Consulta el estado y los intentos de envío de TallerOS." section="mail" loading={loading} onRefresh={() => { reset(); setVersion((current) => current + 1) }}>
+      {!gmailMode && <div className="management-nav" aria-label="Vistas de correo">
         <button className="filter" type="button" aria-pressed={tab === 'outbox'} onClick={() => open('outbox')}>Cola de envío</button>
         <button className="filter" type="button" aria-pressed={tab === 'mailbox'} onClick={() => open('mailbox')}>Buzón de demostración</button>
-      </div>
+      </div>}
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       {loading && <div className="empty-panel" role="status">Consultando correo…</div>}
       {tab === 'outbox' && outbox && <section className="management-card">
         <h2 className="management-title"><Mail size={22} aria-hidden /> Cola de envío</h2>
-        <p>El comando operativo <code>send-mail</code> procesa los mensajes encolados.</p>
+        <p>{gmailMode ? 'El procesador revisa la cola cada 20 segundos mientras TallerOS está en ejecución.' : 'El comando operativo send-mail procesa los mensajes encolados.'}</p>
         {outbox.length ? <ul className="management-list feature-list">{outbox.map((item) => <li className="feature-entry" key={item.id}>
           <div><strong>{item.subject}</strong><p>{item.recipient}</p>
             <p>Creado: <time dateTime={item.createdUtc}>{date.format(new Date(item.createdUtc))}</time></p>
