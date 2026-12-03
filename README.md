@@ -28,9 +28,9 @@ Si el mensaje tarda, revisa **Spam** y consulta **Administración → Correo →
 
 Los enlaces del arranque local apuntan a esta computadora. Para activarlos desde otros equipos, despliega la API con una URL HTTPS accesible y configura `APP_BASE_URL` con esa dirección. Si los puertos locales están ocupados, agrega `-ApiPort 5020 -WebPort 5180` al comando de arranque.
 
-## Contenedor para pruebas de integración
+## Contenedor
 
-Requiere Docker Desktop con contenedores Linux y Compose. Desde la raíz de un clon, copia el ejemplo y arranca; no necesitas instalar .NET ni preparar bases manualmente:
+Para reproducir las pruebas de integración, usa Docker Desktop con contenedores Linux y Compose. Desde la raíz de un clon, copia el ejemplo y arranca. Compose construye la API y prepara las bases:
 
 ```powershell
 Copy-Item .env.example .env
