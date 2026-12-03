@@ -129,7 +129,7 @@ export function DocumentsPage({ account, api }: { account: Account; api: Api }) 
   return (
     <main id="main" tabIndex={-1} className="workspace">
       <header className="workspace-heading">
-        <div><h1>Documentos</h1><p>{isAdmin ? 'Consulta los archivos registrados por las cuentas del taller.' : 'Sube y consulta los archivos de tu cuenta.'}</p></div>
+        <div><h1>Documentos</h1><p>{isAdmin ? 'Reúne los archivos del taller en un solo lugar. Sube, busca y descarga los documentos registrados por sus cuentas.' : 'Guarda archivos de tu trabajo en el taller para encontrarlos y descargarlos cuando los necesites. Aquí ves los documentos que subiste con tu cuenta.'}</p></div>
         <button className="button ghost" type="button" disabled={Boolean(busy) || state.kind === 'loading'} onClick={refresh}><RefreshCw size={17} aria-hidden /> Actualizar</button>
       </header>
       {feedback && <p className={`notice notice-${feedback.kind}`} role={feedback.kind === 'error' ? 'alert' : 'status'}>{feedback.text}</p>}
