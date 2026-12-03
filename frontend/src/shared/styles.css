@@ -340,6 +340,7 @@ svg { flex: 0 0 auto; }
 .report-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .report-table th, .report-table td { border-bottom: 1px solid var(--line); padding: 9px 6px; text-align: left; overflow-wrap: anywhere; }
 .report-table th:last-child, .report-table td:last-child { text-align: right; }
+.weather-action { margin-top: 7px; }
 @media (max-width: 1150px) {
   .app-nav a span { display: none; }
   .app-nav a { min-width: 44px; justify-content: center; }

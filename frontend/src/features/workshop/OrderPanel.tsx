@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Bike, CarFront, Check, CircleAlert, ClipboardPenLine, FileText, Hash, UserRound } from 'lucide-react'
 import { useBlocker } from 'react-router'
 import { ApiError, errorMessage, type Api } from '../../shared/api'
+import { DeliveryReview } from './DeliveryReview'
 import { OrderTransition } from './OrderTransition'
 import { shortOrderId, stageOrder, stages, type Diagnosis, type OrderDetail, type OrderRow, type Stage } from './workshop'
 
@@ -168,6 +169,8 @@ export function OrderPanel({ id, row, api, refresh, focusDetail, openAction, onT
           />
         )}
       </section>
+
+      {focusDetail && order.status === 'InRepair' && <DeliveryReview key={order.id} id={order.id} api={api} />}
 
       <section className="detail-section diagnoses">
         <div className="section-title"><h3>Diagnósticos</h3><span>{order.diagnoses.length}</span></div>
