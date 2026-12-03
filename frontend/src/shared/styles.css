@@ -328,3 +328,19 @@ svg { flex: 0 0 auto; }
   .audit-details { grid-template-columns: 1fr; padding-inline: 17px; }
 }
 .audit-form .field-label, .audit-form input, .audit-form select { min-width: 0; }
+.feature-list { width: 100%; }
+.feature-entry { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 12px 0; }
+.feature-entry > div { min-width: 0; overflow-wrap: anywhere; }
+.feature-entry p { white-space: pre-wrap; margin-top: 3px; }
+.feature-entry time, .feature-status { color: var(--muted); font-size: .9rem; }
+.feature-status { display: grid; justify-items: start; gap: 5px; }
+@media (max-width: 1150px) {
+  .app-nav a span { display: none; }
+  .app-nav a { min-width: 44px; justify-content: center; }
+}
+@media (max-width: 640px) {
+  .app-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding-block: 8px 0; }
+  .app-header-inner .account { grid-column: 2; grid-row: 1; }
+  .app-header-inner .app-nav { grid-column: 1 / -1; min-height: 44px; }
+  .app-header-inner .app-nav a { flex: 1; min-width: 36px; padding-inline: 4px; }
+}
