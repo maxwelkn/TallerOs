@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, ClipboardCheck, RefreshCw, Search, ShieldCheck, UsersRound } from 'lucide-react'
+import { Check, ClipboardCheck, History, RefreshCw, Search, ShieldCheck, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { ApiError, errorMessage, type Account, type Api } from '../../shared/api'
 import { roleLabels } from '../access/AccountPage'
@@ -31,8 +31,8 @@ function useAdminQuery<T>(load: (signal: AbortSignal) => Promise<T>) {
   }
 }
 
-function AdminLayout({ title, description, section, loading, onRefresh, children }: {
-  title: string; description: string; section: 'users' | 'requests'; loading: boolean; onRefresh: () => void; children: ReactNode
+export function AdminLayout({ title, description, section, loading, onRefresh, children }: {
+  title: string; description: string; section: 'users' | 'requests' | 'audit'; loading: boolean; onRefresh: () => void; children: ReactNode
 }) {
   return (
     <main id="main" tabIndex={-1} className="workspace">
@@ -43,6 +43,7 @@ function AdminLayout({ title, description, section, loading, onRefresh, children
       <nav className="management-nav" aria-label="Administración">
         <Link to="/administracion/usuarios" aria-current={section === 'users' ? 'page' : undefined}><UsersRound size={18} aria-hidden /> Usuarios</Link>
         <Link to="/administracion/solicitudes" aria-current={section === 'requests' ? 'page' : undefined}><ClipboardCheck size={18} aria-hidden /> Solicitudes</Link>
+        <Link to="/administracion/auditoria" aria-current={section === 'audit' ? 'page' : undefined}><History size={18} aria-hidden /> Auditoría</Link>
       </nav>
       {children}
     </main>

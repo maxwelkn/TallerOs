@@ -308,3 +308,23 @@ svg { flex: 0 0 auto; }
   .app-header-inner .app-nav a { flex: 1; min-width: 34px; padding-inline: 4px; }
   .sign-out { width: 36px; }
 }
+.audit-filters, .audit-results { margin-bottom: 16px; }
+.audit-form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) repeat(2, minmax(125px, .7fr)); gap: 12px; width: 100%; }
+.audit-form-message { grid-column: 1 / -1; }
+.audit-events summary { position: relative; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 56px; padding: 8px 10px 8px 28px; cursor: pointer; }
+.audit-events summary::before { content: ''; position: absolute; inset-inline-start: 9px; top: 22px; width: 8px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.audit-events details[open] summary::before { transform: rotate(45deg); }
+.audit-events summary > span { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.audit-events summary > span > span, .audit-events time { color: var(--muted); font-size: .9rem; }
+.audit-events summary:hover, .audit-events details[open] summary { background: var(--wash); }
+.audit-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; margin: 0; padding: 12px 28px; background: #f6f9f9; font-size: .94rem; }
+.audit-details dt { font-weight: 700; }
+.audit-details dd { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .audit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 550px) {
+  .audit-events summary { grid-template-columns: 1fr; gap: 5px; }
+  .audit-details { grid-template-columns: 1fr; padding-inline: 17px; }
+}
+.audit-form .field-label, .audit-form input, .audit-form select { min-width: 0; }

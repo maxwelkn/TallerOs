@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router
 import { AccountPage, roleLabels } from '../features/access/AccountPage'
 import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
 import { AdminRequests, AdminUsers } from '../features/administration/Administration'
+import { AuditPage } from '../features/audit/AuditPage'
 import { DocumentsPage } from '../features/documents/DocumentsPage'
 import { MyRequests } from '../features/permissions/Permissions'
 import { Reception } from '../features/workshop/Reception'
@@ -13,7 +14,7 @@ import { createApi, errorMessage, type Account } from '../shared/api'
 type Session = { token: string; account: Account }
 
 const publicApi = createApi()
-const privatePaths = new Set(['/taller', '/recepcion', '/documentos', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes'])
+const privatePaths = new Set(['/taller', '/recepcion', '/documentos', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes', '/administracion/auditoria'])
 
 function canReturnTo(path: unknown): path is string {
   if (typeof path !== 'string') return false
@@ -95,6 +96,7 @@ export function App() {
     if (inAdministration && !isAdmin) return <Forbidden />
     if (path === '/administracion') return <Navigate to="/administracion/usuarios" replace />
     if (path === '/administracion/usuarios') return <AdminUsers api={api} actor={account} onRoleChanged={refreshAccount} onPasswordReset={endSession} />
+    if (path === '/administracion/auditoria') return <AuditPage api={api} />
     if (path === '/administracion/solicitudes') return <AdminRequests api={api} actor={account} />
     return <Workbench api={api} account={account} orderId={orderId} />
   }
