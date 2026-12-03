@@ -1,10 +1,10 @@
 # TallerOS Web · Mesa de trabajo
 
-Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y consultar órdenes, registrar diagnósticos y avanzar una orden hasta la entrega. Incluye registro, activación, recuperación, cambio de contraseña, administración de usuarios y resolución de solicitudes de acceso. Incluye gestión de documentos privados e historial de auditoría. Usa la API y la máquina de estados de TallerOS.
+Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y consultar órdenes, registrar diagnósticos y avanzar una orden hasta la entrega. Incluye registro, activación, recuperación, cambio de contraseña, administración de usuarios y resolución de solicitudes de acceso. Incluye gestión de documentos privados, historial de auditoría, notificaciones, reportes, revisión climática y correo administrativo. Usa la API y la máquina de estados de TallerOS.
 
 ## Arranque local
 
-Requisitos. Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
+Para obtener el código de esta entrega, clona o selecciona la rama **feature/frontend-entrega-final**. Requisitos. Docker Desktop activo y Node.js 22.12 o posterior compatible con Vite. Desde la raíz, en una copia de evaluación nueva:
 
 ```powershell
 Copy-Item .env.example .env
@@ -38,5 +38,16 @@ Para compilar ejecuta `npm --prefix frontend run build`. La salida queda en `fro
 2. Pulsa **Eliminar** y confirma. El documento deja de aparecer en la lista y de estar disponible para descarga. El servidor conserva su registro y el historial del cambio.
 3. Entra como Administrador y abre **Administración → Auditoría**. Filtra por **Documento**, por el usuario que realizó la acción y por el intervalo de fechas. Los filtros usan días UTC inclusivos. Abre los eventos de subida y eliminación para ver los valores anteriores y nuevos.
 4. Para la comprobación de permisos, abre la ruta `/administracion/auditoria` con un Estándar. La interfaz muestra que el acceso está reservado a Administradores.
+
+## Notificaciones, reportes y correo
+
+1. En **Notificaciones**, abre la bandeja, marca un aviso como leído y prueba **Activar correo** o **Desactivar correo**. La pantalla confirma el cambio. Los avisos internos siguen disponibles y el servidor aplica la preferencia a eventos futuros.
+2. En **Reportes**, consulta solicitudes y tiempos de entrega con un rango de días UTC. Prueba un rango con datos y otro sin resultados. El Administrador ve el total del taller y el Estándar ve el alcance de su cuenta.
+3. Abre una orden **En reparación** y pulsa **Consultar clima**. Si no hay clave válida de WeatherAPI, la interfaz muestra el error controlado y mantiene disponible el flujo de la orden. La clave se configura únicamente en el entorno del backend.
+4. En **Administración → Correo**, revisa los mensajes y sus intentos en **Cola de envío**. Después de ejecutar `docker compose run --rm --no-deps app send-mail`, usa **Buzón de demostración** para listar y abrir el texto de un mensaje en Mailpit. El buzón funciona con `DEMO_MODE=true`.
+
+## Alcance de la entrega
+
+La interfaz utiliza las 39 operaciones de producto y las dos del buzón de demostración. El endpoint de salud, la puesta en marcha de Compose y los comandos administrativos del servidor se mantienen como herramientas operativas.
 
 La sesión se mantiene en memoria y se pierde al recargar. `send-mail` procesa los correos encolados. Los datos de ejemplo de Compose son para un entorno local aislado.
