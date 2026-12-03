@@ -334,3 +334,11 @@ input, textarea { caret-color: var(--accent); }
   .workbench-expanded { grid-template-columns: minmax(0, 1fr); }
   .workspace-with-order .order-list, .workspace-with-order .workspace-heading, .workspace-with-order .workspace-metrics { display: none; }
 }
+.management-grid.admin-directory { grid-template-columns: minmax(0, 1fr); }
+.management-grid.admin-directory-expanded { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.admin-directory-list, .admin-detail:not([hidden]) { display: grid; gap: 9px; min-width: 0; }
+.admin-directory-list > .button, .admin-detail > .button { justify-self: end; }
+.audit-events details[open] summary { border-inline-start: 2px solid var(--action); padding-inline-start: 26px; }
+@container app-main (max-width: 819px) {
+  .management-grid.admin-directory-expanded { grid-template-columns: minmax(0, 1fr); }
+}

@@ -3,6 +3,7 @@ import { Check, ClipboardCheck, History, Mail, RefreshCw, Search, ShieldCheck, U
 import { Link } from 'react-router'
 import { ApiError, errorMessage, type Account, type Api } from '../../shared/api'
 import { roleLabels } from '../access/AccountPage'
+import { AdminDetail } from './AdminDetail'
 import { permissionLabel, requestDate, type PermissionRequest } from '../permissions/Permissions'
 
 type User = Account & { emailConfirmed: boolean }
@@ -103,7 +104,7 @@ export function AdminUsers({ api, actor, onRoleChanged, onPasswordReset }: {
     <AdminLayout title="Usuarios" description="Administra roles, acceso y recuperación de cuentas." section="users" loading={query.loading || busy} onRefresh={query.refresh}>
       {success && <p className="notice notice-success" role="status"><Check size={18} aria-hidden />{success}</p>}
       <AdminQueryState {...query} text="Cargando usuarios…" />
-      {query.data && <div className="management-grid directory">
+      {query.data && <AdminDetail key={selectedId} detail={selected && <UserDetails key={selected.id + ':' + selected.role + ':' + selected.active} user={selected} isSelf={selected.id === actor.id} onSave={(change) => apply(selected, change)} onBusy={setBusy} />}>
         <section className="management-card" aria-label="Directorio de usuarios">
           <label className="search-field management-search"><Search size={19} aria-hidden /><input type="search" aria-label="Buscar usuario" placeholder="Nombre o correo" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           {visible?.length ? <ul className="management-list">
@@ -116,10 +117,7 @@ export function AdminUsers({ api, actor, onRoleChanged, onPasswordReset }: {
             </li>)}
           </ul> : <p className="management-empty">No se encontraron usuarios con esa búsqueda.</p>}
         </section>
-        {selected ? <UserDetails key={selected.id + ':' + selected.role + ':' + selected.active} user={selected} isSelf={selected.id === actor.id} onSave={(change) => apply(selected, change)} onBusy={setBusy} /> : (
-          <section className="management-card"><h2 className="management-title"><ShieldCheck size={23} aria-hidden /> Detalle del usuario</h2><p>Selecciona una cuenta para administrar su acceso.</p></section>
-        )}
-      </div>}
+      </AdminDetail>}
     </AdminLayout>
   )
 }
@@ -220,7 +218,7 @@ export function AdminRequests({ api, actor }: { api: Api; actor: Account }) {
     <AdminLayout title="Solicitudes de acceso" description="Revisa quién solicita consultar las órdenes del taller." section="requests" loading={query.loading || busy} onRefresh={query.refresh}>
       {success && <p className="notice notice-success" role="status"><Check size={18} aria-hidden />{success}</p>}
       <AdminQueryState {...query} text="Cargando solicitudes pendientes…" />
-      {query.data && <div className="management-grid directory">
+      {query.data && <AdminDetail key={selectedId} detail={selected && <RequestDetails key={selected.request.id} request={selected.request} user={selected.user} isSelf={selected.request.requesterId === actor.id} onBusy={setBusy} onResolve={(approve, reason) => resolve(selected.request, approve, reason)} />}>
         <section className="management-card" aria-label="Solicitudes pendientes">
           <h2>Por revisar <span className="status-badge">{visible.length}</span></h2>
           {visible.length ? <ul className="management-list">{visible.map(({ request, user }) => <li key={request.id}>
@@ -230,8 +228,7 @@ export function AdminRequests({ api, actor }: { api: Api; actor: Account }) {
             </button>
           </li>)}</ul> : <p className="management-empty">No hay solicitudes pendientes.</p>}
         </section>
-        {selected && <RequestDetails key={selected.request.id} request={selected.request} user={selected.user} isSelf={selected.request.requesterId === actor.id} onBusy={setBusy} onResolve={(approve, reason) => resolve(selected.request, approve, reason)} />}
-      </div>}
+      </AdminDetail>}
     </AdminLayout>
   )
 }
