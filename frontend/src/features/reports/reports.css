@@ -1,0 +1,21 @@
+.report-controls { display: grid; gap: 14px; padding: clamp(14px, 3vw, 22px); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.report-period-heading p, .report-result-heading p, .report-applied, .report-empty { color: var(--muted); }
+.report-period-heading h2, .report-result-heading h2 { margin-bottom: 4px; }
+.report-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-shortcuts .button { min-height: 38px; }
+.report-shortcuts .button[aria-pressed=true] { color: var(--accent); background: var(--wash); border-color: var(--accent); }
+.report-applied { margin: 20px 0 10px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.report-grid.management-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-grid .report-result { min-width: 0; border-top: 1px solid var(--line); }
+.report-result-heading { margin-bottom: 14px; }
+.report-table thead { background: var(--wash); }
+.report-table td:first-child::first-letter { text-transform: uppercase; }
+.report-grid .report-empty { padding: 15px 0 4px; border-top: 1px solid var(--line); max-width: none; }
+@container app-main (max-width: 800px) {
+  .report-grid.management-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container app-main (max-width: 480px) {
+  .report-controls .report-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-controls .report-range .button { grid-column: 1 / -1; }
+  .report-range input { min-width: 0; width: 100%; }
+}
