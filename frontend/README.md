@@ -4,7 +4,7 @@ Interfaz de evaluación para iniciar sesión, recibir un vehículo, buscar y con
 
 ## Arranque local
 
-Selecciona la rama de revisión `feature/pulido-ux-ui`. Prepara tu cuenta remitente y tu contraseña de aplicación siguiendo los [requisitos de Gmail](../README.md#arranque-con-gmail-y-activación-de-cuentas). Desde la raíz del repositorio:
+Usa la versión marcada con la etiqueta `proyecto-final`. Prepara tu cuenta remitente y tu contraseña de aplicación siguiendo los [requisitos de Gmail](../README.md#arranque-con-gmail-y-activación-de-cuentas). Desde la raíz del repositorio:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-gmail.ps1
