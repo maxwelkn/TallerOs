@@ -26,6 +26,7 @@ using TallerOs.Application.Mail;
 using TallerOs.Infrastructure.Mail;
 using TallerOs.Infrastructure.Workshop;
 
+var watchMail = args is ["send-mail", "--watch"];
 if (args is ["check-health", var healthAddress])
 {
     using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
@@ -41,7 +42,7 @@ if (args is ["check-health", var healthAddress])
     return;
 }
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(watchMail ? [] : args);
 var demoMode = builder.Configuration.GetValue("DEMO_MODE", false);
 builder.Services.AddSingleton(new DemoMailboxSettings(demoMode));
 builder.Services.AddHttpClient<IDemoMailbox, MailpitMailbox>(client =>
@@ -148,7 +149,7 @@ using (var scope = app.Services.CreateScope())
         return;
     }
 
-    if (args.Contains("send-mail"))
+    if (args.Contains("send-mail") && !watchMail)
     {
         var sender = scope.ServiceProvider.GetRequiredService<OutboxSender>();
         try
@@ -162,6 +163,12 @@ using (var scope = app.Services.CreateScope())
         }
         return;
     }
+}
+
+if (watchMail)
+{
+    Environment.ExitCode = await MailProcessor.Run(app.Services);
+    return;
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
