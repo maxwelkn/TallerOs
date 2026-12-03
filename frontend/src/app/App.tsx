@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
-import { CarFront, ClipboardList, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { CarFront, ClipboardList, Files, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router'
 import { AccountPage, roleLabels } from '../features/access/AccountPage'
 import { Brand, isPublicPage, PublicAccess, SignIn } from '../features/access/AccessPages'
 import { AdminRequests, AdminUsers } from '../features/administration/Administration'
+import { DocumentsPage } from '../features/documents/DocumentsPage'
 import { MyRequests } from '../features/permissions/Permissions'
 import { Reception } from '../features/workshop/Reception'
 import { Workbench } from '../features/workshop/Workbench'
@@ -12,7 +13,7 @@ import { createApi, errorMessage, type Account } from '../shared/api'
 type Session = { token: string; account: Account }
 
 const publicApi = createApi()
-const privatePaths = new Set(['/taller', '/recepcion', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes'])
+const privatePaths = new Set(['/taller', '/recepcion', '/documentos', '/cuenta', '/cuenta/solicitudes', '/administracion', '/administracion/usuarios', '/administracion/solicitudes'])
 
 function canReturnTo(path: unknown): path is string {
   if (typeof path !== 'string') return false
@@ -88,6 +89,7 @@ export function App() {
 
   function page() {
     if (path === '/recepcion') return <Reception api={api} />
+    if (path === '/documentos') return <DocumentsPage api={api} account={account} />
     if (path === '/cuenta') return <AccountPage account={account} api={api} onPasswordChanged={endSession} />
     if (path === '/cuenta/solicitudes') return isAdmin ? <Navigate to="/cuenta" replace /> : <MyRequests api={api} />
     if (inAdministration && !isAdmin) return <Forbidden />
@@ -106,6 +108,7 @@ export function App() {
           <nav className="app-nav" aria-label="Navegación principal">
             <Link to="/taller" aria-label="Mesa de trabajo" aria-current={inWorkshop ? 'page' : undefined}><ClipboardList size={19} aria-hidden /> <span>Mesa de trabajo</span></Link>
             <Link to="/recepcion" aria-label="Recepción" aria-current={path === '/recepcion' ? 'page' : undefined}><CarFront size={19} aria-hidden /> <span>Recepción</span></Link>
+            <Link to="/documentos" aria-label="Documentos" aria-current={path === '/documentos' ? 'page' : undefined}><Files size={19} aria-hidden /> <span>Documentos</span></Link>
             {isAdmin && <Link to="/administracion/usuarios" aria-label="Administración" aria-current={inAdministration ? 'page' : undefined}><ShieldCheck size={19} aria-hidden /> <span>Administración</span></Link>}
           </nav>
           <div className="account">
