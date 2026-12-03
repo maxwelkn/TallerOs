@@ -3,7 +3,7 @@ import { ArrowLeft, CarFront, Check, ClipboardList, UserRound } from 'lucide-rea
 import { Link } from 'react-router'
 import { ApiError, errorMessage, type Api } from '../../shared/api'
 import { Plate } from './OrderPanel'
-import { normalizeSearch, shortOrderId, vehicleTypes, type Order } from './workshop'
+import { shortOrderId, vehicleTypes, type Order } from './workshop'
 import './reception.css'
 
 type Customer = { id: string; name: string; phone: string }
@@ -22,7 +22,6 @@ export function Reception({ api }: { api: Api }) {
   const [mode, setMode] = useState<Mode>('order')
   const [vehicleId, setVehicleId] = useState('')
   const [customerId, setCustomerId] = useState('')
-  const [search, setSearch] = useState('')
   const [reason, setReason] = useState('')
   const [order, setOrder] = useState<Order>()
   const [error, setError] = useState('')
@@ -58,7 +57,6 @@ export function Reception({ api }: { api: Api }) {
     setOrder(undefined)
     setVehicleId('')
     setReason('')
-    setSearch('')
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -82,7 +80,6 @@ export function Reception({ api }: { api: Api }) {
         } })
         setVehicles((current) => [...current, vehicle])
         setVehicleId(vehicle.id)
-        setSearch('')
         go('order')
       } else {
         const received = await api<Order>('/workshop/orders', { method: 'POST', body: { vehicleId, reason: reason.trim() } })
@@ -107,10 +104,6 @@ export function Reception({ api }: { api: Api }) {
   const owner = customers.find((customer) => customer.id === vehicle?.customerId)
   const selectedCustomer = mode === 'vehicle' ? customers.find((customer) => customer.id === customerId) : owner
   const step = receptionSteps[mode]
-  const options = vehicles.filter((item) => {
-    const customer = customers.find((person) => person.id === item.customerId)
-    return item.id === vehicleId || normalizeSearch(`${item.licensePlate} ${item.description} ${customer?.name ?? ''}`).includes(normalizeSearch(search))
-  })
 
   return (
     <main id="main" tabIndex={-1} className="workspace">
@@ -140,16 +133,13 @@ export function Reception({ api }: { api: Api }) {
                 <form key={mode} className="form-stack" onSubmit={submit} aria-busy={busy}>
                   {mode === 'order' && (
                     <>
-                      <label className="field-label">Buscar vehículo
-                        <input type="search" value={search} placeholder="Placa, descripción o cliente" onChange={(event) => setSearch(event.target.value)} disabled={busy} />
-                      </label>
                       <label className="field-label">Vehículo
                         <select value={vehicleId} onChange={(event) => {
                           if (event.target.value === newEntry) go('vehicle')
                           else setVehicleId(event.target.value)
                         }} required disabled={busy}>
                           <option value="">Seleccionar vehículo</option>
-                          {options.map((item) => <option key={item.id} value={item.id}>{item.licensePlate} · {item.description} · {customers.find((person) => person.id === item.customerId)?.name}</option>)}
+                          {vehicles.map((item) => <option key={item.id} value={item.id}>{item.licensePlate} · {item.description} · {customers.find((person) => person.id === item.customerId)?.name}</option>)}
                           <option value={newEntry}>Registrar un vehículo nuevo</option>
                         </select>
                       </label>
